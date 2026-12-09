@@ -1,0 +1,4 @@
+.env.local
+casepilot.db
+__pycache__
+*.pyc
