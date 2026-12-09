@@ -13,7 +13,7 @@ def solve(api_info: str, *, base: str = DEFAULT_BASE, count: int = 8, timeout: f
     try:
         r = httpx.post(f"{base}/api/generate",
                        json={"kind": "api", "target": api_info, "count": count},
-                       timeout=timeout)
+                       timeout=timeout, trust_env=False)  # trust_env=False：绕开 socks5:// 代理环境变量（同 llm.py 的坑）
         elapsed = int((time.time() - t0) * 1000)
         if r.status_code != 200:
             body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}

@@ -69,7 +69,10 @@ def main() -> int:
 
         page.set_input_files("#api-har", str(har))
         page.wait_for_timeout(1500)
-        page.screenshot(path=str(OUT / "deliver-2-cases.png"))
+        cases_panel = page.locator("#api-cases-panel")
+        cases_panel.scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        cases_panel.screenshot(path=str(OUT / "deliver-2-cases.png"))
         print("2 流量固化的用例表")
 
         page.click("#api-run-btn")

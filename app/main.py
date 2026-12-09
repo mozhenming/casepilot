@@ -410,8 +410,6 @@ async def api_import_traffic(request: Request):
         raise AppError("BAD_PARAM", "文件编码无法识别", hint="请导出 UTF-8 的 HAR")
     if not text.startswith(("{", "[")):
         print(f"[traffic] 收到 {len(raw)} 字节，开头={text[:60]!r}", flush=True)
-    if not text.startswith(("{", "[")):
-        print(f"[traffic] 收到 {len(raw)} 字节，开头={text[:60]!r}", flush=True)
     try:
         data = json.loads(text)
     except Exception as e:
@@ -427,7 +425,17 @@ async def api_import_traffic(request: Request):
         raise AppError("BAD_PARAM", "识别不了这个结构", hint="支持 HAR，或 [{method,url,status,headers,body}]")
     if not out["cases"]:
         raise AppError("NO_CASES", "没有解析出可用请求", hint="可能都是静态资源；换个接口抓一次")
-    return {"ok": True, **out, "levels": {"L1": out["count"], "L2": out["count"], "L3": out["count"]}}
+    levels = {"L1": 0, "L2": 0, "L3": 0, "L4": 0, "L5": 0}
+    deep = 0
+    for c in out["cases"]:
+        top = 0
+        for a in c.get("assertions") or []:
+            lv = int(a.get("level") or api_runner.infer_level(a) or 1)
+            levels[f"L{lv}"] = levels.get(f"L{lv}", 0) + 1
+            top = max(top, lv)
+        if top >= 4:
+            deep += 1
+    return {"ok": True, **out, "levels": levels, "deep_cases": deep}
 
 
 # ------------------------------------------------------------------ 导出 / 历史
