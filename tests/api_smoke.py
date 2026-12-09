@@ -6,7 +6,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from app import api_runner  # noqa: E402
 
-BASE = "http://127.0.0.1:8600"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8600"
 CASES = [
     {
         "id": "API-001", "kind": "api", "title": "正确账号登录返回 token", "priority": "P0",

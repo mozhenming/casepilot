@@ -20,6 +20,37 @@ from .attribution import classify_failure
 MISSING = object()
 _VAR = re.compile(r"\{\{\s*([\w.\-]+)\s*\}\}")
 
+# 断言分层（对齐 Tide 的 L1-L5）：不是给用例打分，是告诉人「这条用例验到了多深」
+LEVEL_NAMES = {1: "状态码", 2: "字段存在", 3: "类型", 4: "取值约束", 5: "业务语义"}
+_RANGE_OPS = {"gt", "lt", "gte", "lte", "len_eq", "len_gte", "len_lte", "regex", "range"}
+_TYPE_MAP = {"number": (int, float), "int": (int,), "bool": (bool,), "string": (str,),
+             "array": (list,), "object": (dict,), "null": (type(None),)}
+
+
+def infer_level(a: dict) -> int:
+    """判断一条断言属于哪一层；用例自己写了 level 就听它的。"""
+    try:
+        own = int(a.get("level") or 0)
+    except Exception:
+        own = 0
+    if 1 <= own <= 5:
+        return own
+    t = str(a.get("type") or "")
+    op = str(a.get("op") or "eq").lower()
+    if t == "status":
+        return 1
+    if t == "latency":
+        return 4
+    if t in ("types", "schema"):
+        return 3
+    if t == "json_equals":
+        return 5
+    if op in ("exists", "not_exists"):
+        return 2
+    if op in _RANGE_OPS:
+        return 4
+    return 4
+
 
 # ---------------------------------------------------------------- jsonpath
 def jsonpath_get(data, path: str):
@@ -156,6 +187,25 @@ def eval_assertion(resp: httpx.Response, a: dict, latency_ms: int, ctx: dict) ->
             actual = resp.text[:400]
             desc = f"响应体{'正则匹配' if t == 'body_regex' else '包含'} {expected}"
             op = "regex" if t == "body_regex" else "contains"
+        elif t == "types":
+            try:
+                body = resp.json()
+            except Exception:
+                body = {}
+            spec = a.get("fields") or {}
+            bad = []
+            for path_expr, want in spec.items():
+                val = jsonpath_get(body, path_expr)
+                if val is MISSING:
+                    bad.append(f"{path_expr} 缺失")
+                    continue
+                want_py = _TYPE_MAP.get(str(want).lower())
+                if want_py and not isinstance(val, want_py):
+                    bad.append(f"{path_expr} 期望 {want}，实际 {type(val).__name__}")
+            actual = "; ".join(bad) if bad else f"{len(spec)} 个字段类型正确"
+            desc = f"类型校验 {len(spec)} 个字段"
+            return {"ok": not bad, "type": t, "desc": desc, "actual": actual, "path": "",
+                    "expected": json.dumps(spec, ensure_ascii=False)[:160]}
         elif t == "schema":
             try:
                 body = resp.json()
@@ -219,8 +269,15 @@ def run_case(case: dict, env: dict) -> dict:
         result["latency_ms"] = latency
         result["status_code"] = resp.status_code
         result["response_head"] = resp.text[:600]
-        checks = [eval_assertion(resp, a, latency, ctx) for a in case.get("assertions") or []]
+        checks = []
+        for a in case.get("assertions") or []:
+            chk = eval_assertion(resp, a, latency, ctx)
+            lv = infer_level(a)
+            chk["level"] = lv
+            chk["level_name"] = LEVEL_NAMES.get(lv, "")
+            checks.append(chk)
         result["assertions"] = checks
+        result["max_level"] = max((c["level"] for c in checks), default=0)
         result["passed"] = bool(checks) and all(x["ok"] for x in checks)
         # 变量提取（即使断言失败也提取，便于定位）
         for k, path_expr in (case.get("extract") or {}).items():
@@ -265,6 +322,12 @@ def run_suite(cases: list, env: dict | None = None, parallel: int = 4) -> dict:
     total = len(results)
     passed = sum(1 for r in results if r["passed"])
     durations = [r["latency_ms"] for r in results if r["latency_ms"]]
+    levels = {f"L{i}": 0 for i in range(1, 6)}
+    for r in results:
+        for c in r.get("assertions") or []:
+            key = f"L{c.get('level') or 1}"
+            levels[key] = levels.get(key, 0) + 1
+    deep = sum(1 for r in results if (r.get("max_level") or 0) >= 4)
     return {
         "kind": "api",
         "total": total,
@@ -273,5 +336,7 @@ def run_suite(cases: list, env: dict | None = None, parallel: int = 4) -> dict:
         "pass_rate": round(passed / total * 100, 1) if total else 0.0,
         "duration_ms": int((time.time() - t0) * 1000),
         "avg_latency_ms": int(sum(durations) / len(durations)) if durations else 0,
+        "levels": levels,
+        "deep_cases": deep,
         "results": results,
     }

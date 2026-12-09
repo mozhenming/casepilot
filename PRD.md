@@ -167,3 +167,27 @@
 4. **P1**：协议适配器扩展（Modbus/TCP——接用户嵌入式测试经历的钩子）
 5. **P2**：回归调度（GitHub Actions 定时跑用例集）
 6. **P2**：契约类用例模板优化（契约 3.0/8 的提升）
+
+---
+
+## 7. 现状对齐（2026-12-10 改造完成后回填，不改写上文历史记录）
+
+> 上文 §2-§3 是**改造前**的 v1 实现说明，保留原貌以便对照。下面是「PRD 的说法 → 现在实际是什么」，面试与检索请以本节为准。
+
+| 上文说法 | 现在实际 | 位置 |
+|---|---|---|
+| 定位「生成用例+执行+报告」 | 加了两层：**分层断言**（L1-L5）与**浏览器代理**（自然语言目标驱动 / 录制复跑） | `app/api_runner.py`、`app/browser_agent.py` |
+| 用例模型是自然语言 `steps` | 人读字段（前置/步骤/预期）与机读字段（request/assertions/ui_steps）同源生成、字段级对应 | `app/generator.py`、`app/prompts.py` |
+| 执行层 `runner.py` 三类断言、不发 headers | `api_runner.py`：8 类断言 + L1-L5 标注 + headers/query/form/body 四路 + `{{var}}`/`extract` 链式传递 + 无依赖并发 | `app/api_runner.py` |
+| 自检 `checker.py` 覆盖率打分（100-25n） | 去掉伪度量，改为确定性校验（缺断言/变量没传/控件不存在/断言文案是编的）+ 金标基线评测 | `app/checker.py`、`tests/eval/` |
+| 历史库 `db.py` | `store.py`：runs/cases/feedback 三表 + legacy 用例迁移（178 条）+ 风格样本分 normal/legacy | `app/store.py`、`scripts/migrate_v1_history.py` |
+| 报告是页面里的 div | 单文件 HTML（截图内嵌）+ run 落库 + 趋势 + 「上次回归」卡片 | `app/reports.py` |
+| API 清单 7 个 | 现 30+ 个：新增界面链路 `/api/ui/*`、代理 `/api/agent/*`（含 SSE 流）、`/api/import_traffic`、`/api/regression` | `app/main.py` |
+| 前端原生单页 | 仍是原生单页（零构建、零依赖），但拆成 `tokens.css/app.css/icons.js` 三个静态文件 + 完整设计规范 | `static/`、`docs/DESIGN.md` |
+| 金标口径 17/20、结构 100%、要点 89% | **口径变更**：不回退 = ≥ `tests/eval/baseline.json` 实测值；旧数字仅作历史参照 | `tests/eval/run_eval.py` |
+| 简历口径「生成用例+执行+报告」 | 可讲成「用例资产生成 → 五层断言 → 双引擎执行 → 失败归因 → 浏览器代理 → 定时回归」，轮子仍是现成的，体系仍是自己的 | `README.md` §7 |
+
+**仍然是事实的诚实声明**（面试别说过头）：
+- 轮子（FastAPI/httpx/Playwright/openpyxl/SQLite）都是现成的，自研的是用例模型、断言分层、归因规则、prompt 体系、安全边界与回归流水线。
+- 视觉模型未接入（DOM 降级），canvas 与纯视觉回归没做，Modbus 只留了挂账理由。
+- 本地单机工具：没有多用户、权限、云端部署；代理会话在内存，重启失效。

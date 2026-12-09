@@ -13,6 +13,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
 from . import checker, config, data_bind, llm, models, prompts, setup, store
+from .llm import LLMError
 
 BATCH_API = 6
 BATCH_UI = 4
@@ -97,7 +98,7 @@ def _run_batches(kind: str, target: str, intent: str, count: int, constraints: s
                 except Exception as e:
                     warnings.append(f"第 {j[0]} 批（{j[1]} 条）失败：{e}")
         if not results:
-            raise RuntimeError("；".join(warnings) or "所有分片生成都失败了")
+            raise LLMError("；".join(warnings) or "所有分片生成都失败了", kind="batch_failed")
 
     all_cases, notes, metas = [], "", []
     for r in results:
@@ -160,7 +161,11 @@ def generate_api(target: str, intent: str = "", count: int = 8, constraints: str
     style = store.style_profile("api") if use_style else ""
     extra = "\n".join(x for x in [constraints,
                                  f"续写要求（避免重复，只补空白）：\n{extend_text}" if extend_text else ""] if x)
-    return _run_batches("api", target, intent, count, extra, refs, style, test_data=test_data)
+    out = _run_batches("api", target, intent, count, extra, refs, style, test_data=test_data)
+    if use_style:
+        h = store.style_hint(8)
+        out["meta"]["style_mix"] = {"normal": h["normal"], "legacy": h["legacy"]}
+    return out
 
 
 def generate_ui(url: str, intent: str = "", count: int = 4, constraints: str = "",

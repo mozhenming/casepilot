@@ -275,5 +275,6 @@ def chat(
         except Exception as e:  # 网络/协议层
             last_err = LLMError(f"模型调用失败：{type(e).__name__}", kind="network", detail=str(e)[:300])
         if attempt < config.LLM_RETRIES:
-            time.sleep(1.2 * (attempt + 1))
+            # 指数退避 2s / 4s：上游抖动时给足恢复时间，又不至于把请求挂死
+            time.sleep(min(2 ** (attempt + 1), 8))
     raise last_err or LLMError("模型调用失败", kind="unknown")

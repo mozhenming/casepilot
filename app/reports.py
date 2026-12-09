@@ -171,7 +171,7 @@ def render(run: dict, title: str = "") -> str:
         cards.append("</div></details>")
     cards.append("</div>")
 
-    foot = '<footer>由 CasePilot v2 生成 · 用例 / 执行 / 归因 一体化 · 报告单文件可离线分享</footer></div>'
+    foot = '<footer>由 CasePilot 生成 · 用例 / 执行 / 归因 一体化 · 报告单文件可离线分享</footer></div>'
     return f"""<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{_e(title or 'CasePilot 测试报告')}</title><style>{CSS}</style></head><body>

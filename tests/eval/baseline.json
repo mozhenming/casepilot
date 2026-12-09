@@ -1,0 +1,431 @@
+{
+  "summary": {
+    "at": "2026-12-10 05:57:46",
+    "base": "http://127.0.0.1:8600",
+    "total": 20,
+    "generated_ok": 20,
+    "generate_rate": 100.0,
+    "struct_full": 18,
+    "struct_score_sum": 78,
+    "struct_rate": 97.5,
+    "judge_samples": 20,
+    "judge_parse_rate": 100.0,
+    "judge_points_hit": 93.8,
+    "avg_elapsed_ms": 111230,
+    "wall_ms": 2329229,
+    "by_category": {
+      "CRUD": {
+        "n": 4,
+        "ok": 4,
+        "struct_avg": 4.0,
+        "judge_avg": 3.75
+      },
+      "边界": {
+        "n": 4,
+        "ok": 4,
+        "struct_avg": 4.0,
+        "judge_avg": 3.75
+      },
+      "流程": {
+        "n": 4,
+        "ok": 4,
+        "struct_avg": 4.0,
+        "judge_avg": 3.75
+      },
+      "安全": {
+        "n": 4,
+        "ok": 4,
+        "struct_avg": 3.75,
+        "judge_avg": 3.5
+      },
+      "契约": {
+        "n": 4,
+        "ok": 4,
+        "struct_avg": 3.75,
+        "judge_avg": 4.0
+      }
+    }
+  },
+  "rows": [
+    {
+      "no": 1,
+      "category": "CRUD",
+      "api": "POST /api/users/register，参数 username(3-20位字母数字,必填), password(6-18位,必填), email(选填) 注册用户",
+      "ok": true,
+      "elapsed_ms": 86296,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 2,
+      "category": "CRUD",
+      "api": "GET /api/products?page=1&size=20&sort=price 商品列表分页查询，page>=1, size 1-100",
+      "ok": true,
+      "elapsed_ms": 73753,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 3,
+      "category": "CRUD",
+      "api": "PUT /api/orders/{id} 更新订单状态，status 枚举 pending/paid/shipped/cancelled",
+      "ok": true,
+      "elapsed_ms": 257065,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 4,
+      "category": "CRUD",
+      "api": "DELETE /api/cart/items/{id} 删除购物车项，需登录 token",
+      "ok": true,
+      "elapsed_ms": 140888,
+      "error": "",
+      "cases": 6,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": true,
+      "judge": 3,
+      "judge_ok": true
+    },
+    {
+      "no": 5,
+      "category": "边界",
+      "api": "POST /api/files/upload 文件上传 multipart，大小限 10MB，类型 jpg/png/pdf",
+      "ok": true,
+      "elapsed_ms": 80645,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 6,
+      "category": "边界",
+      "api": "GET /api/search?q=关键词&limit=50 搜索接口，q 长度 1-200，limit 1-100",
+      "ok": true,
+      "elapsed_ms": 214767,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 3,
+      "judge_ok": true
+    },
+    {
+      "no": 7,
+      "category": "边界",
+      "api": "POST /api/batch/delete 批量删除，ids 数组 1-100 个元素",
+      "ok": true,
+      "elapsed_ms": 64113,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 8,
+      "category": "边界",
+      "api": "POST /api/sms/send 发短信，phone 11 位手机号，code 6 位数字，限流 5 次/小时",
+      "ok": true,
+      "elapsed_ms": 155909,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 9,
+      "category": "流程",
+      "api": "POST /api/pay 支付下单，amount(分,>0), balance 用户余额，余额不足应失败",
+      "ok": true,
+      "elapsed_ms": 53151,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 10,
+      "category": "流程",
+      "api": "POST /api/stock/deduct 库存扣减 sku_id + quantity(>=1)，库存不足应失败",
+      "ok": true,
+      "elapsed_ms": 60855,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 3,
+      "judge_ok": true
+    },
+    {
+      "no": 11,
+      "category": "流程",
+      "api": "POST /api/coupons/apply 领券，每人限 1 张，活动期外应拒绝",
+      "ok": true,
+      "elapsed_ms": 69165,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 12,
+      "category": "流程",
+      "api": "POST /api/refund 退款申请，仅已支付订单可退，金额<=原订单",
+      "ok": true,
+      "elapsed_ms": 66484,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 13,
+      "category": "安全",
+      "api": "GET /api/admin/users 管理接口，仅 admin 角色可访问",
+      "ok": true,
+      "elapsed_ms": 62697,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 14,
+      "category": "安全",
+      "api": "POST /api/login 登录接口，密码错误 5 次锁 30 分钟",
+      "ok": true,
+      "elapsed_ms": 47768,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 3,
+      "judge_ok": true
+    },
+    {
+      "no": 15,
+      "category": "安全",
+      "api": "POST /api/comments 发评论 content(1-500字)，防 XSS 注入 <script>",
+      "ok": true,
+      "elapsed_ms": 240077,
+      "error": "",
+      "cases": 2,
+      "struct": 3,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": false,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": true,
+      "judge": 3,
+      "judge_ok": true
+    },
+    {
+      "no": 16,
+      "category": "安全",
+      "api": "GET /api/rate/limited 限流接口 10 次/分钟，超限返回 429",
+      "ok": true,
+      "elapsed_ms": 120246,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 17,
+      "category": "契约",
+      "api": "GET /api/ping?msg=hi 返回 {echo: msg, len: 长度}",
+      "ok": true,
+      "elapsed_ms": 144136,
+      "error": "",
+      "cases": 2,
+      "struct": 3,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": false,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 18,
+      "category": "契约",
+      "api": "POST /api/echo 回显接口，body {text: string(<=100)}",
+      "ok": true,
+      "elapsed_ms": 48751,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 19,
+      "category": "契约",
+      "api": "GET /api/time 返回 {now: ISO 时间, tz: Asia/Shanghai}",
+      "ok": true,
+      "elapsed_ms": 157302,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 20,
+      "category": "契约",
+      "api": "GET /api/health 健康检查返回 {status: ok, uptime: 秒数}",
+      "ok": true,
+      "elapsed_ms": 80546,
+      "error": "",
+      "cases": 7,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": true,
+      "judge": 4,
+      "judge_ok": true
+    }
+  ]
+}

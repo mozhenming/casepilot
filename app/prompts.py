@@ -163,7 +163,13 @@ def locator_user(target: str, snapshot: list) -> str:
     return f"要找的控件：{target}\n当前页面元素：\n{json.dumps(compact, ensure_ascii=False)}"
 
 
-def agent_user(goal: str, snapshot: list, history: list, step: int) -> str:
+def agent_user(goal: str, snapshot: list, history: list, step: int, extra_context: dict | None = None) -> str:
     compact = [{"id": e.get("id"), "role": e.get("role"), "name": (e.get("name") or "")[:40]} for e in snapshot[:70]]
+    ctx = ""
+    if extra_context:
+        if extra_context.get("vision"):
+            ctx += f"\n视觉描述（{extra_context.get('via')}）：{extra_context['vision'][:300]}"
+        elif extra_context.get("dom"):
+            ctx += f"\n页面文本摘要（DOM 降级）：{extra_context['dom'][:400]}"
     return (f"测试目标：{goal}\n第 {step} 步\n当前元素：{json.dumps(compact, ensure_ascii=False)}\n"
-            f"动作历史：{json.dumps(history[-6:], ensure_ascii=False)}")
+            f"动作历史：{json.dumps(history[-6:], ensure_ascii=False)}{ctx}")

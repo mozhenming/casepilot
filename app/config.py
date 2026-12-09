@@ -39,6 +39,18 @@ BROWSER_CHANNELS = [c.strip() for c in os.getenv("CP_BROWSER_CHANNEL", "msedge,c
 HEADLESS = os.getenv("CP_HEADLESS", "1") not in ("0", "false", "False")
 VIEWPORT = {"width": 1440, "height": 900}
 
+# Playwright 内核缓存目录：机器上已有就把路径写进环境变量 PLAYWRIGHT_BROWSERS_PATH
+# （不要写进代码，产品里不出现本机绝对路径）。留空表示用 Playwright 默认位置。
+BROWSERS_PATH = os.getenv("PLAYWRIGHT_BROWSERS_PATH", "")
+
+
+def browser_env() -> dict:
+    """给子进程（导出的脚本 / playwright install）用的环境快照。"""
+    env = dict(os.environ)
+    if BROWSERS_PATH:
+        env["PLAYWRIGHT_BROWSERS_PATH"] = BROWSERS_PATH
+    return env
+
 DEFAULT_ENV = {
     "base_url": "http://127.0.0.1:8600",
 }

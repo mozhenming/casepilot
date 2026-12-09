@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>CasePilot · 视觉样张库</title>
+<link rel="stylesheet" href="../static/tokens.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans);
+         font-size: var(--fs-14); line-height: var(--lh-normal); }
+  header { position: sticky; top: 0; z-index: var(--z-sticky); background: color-mix(in srgb, var(--bg) 88%, transparent);
+           backdrop-filter: saturate(180%) blur(12px); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 var(--sp-6); }
+  header .wrap { display: flex; align-items: center; gap: var(--sp-4); height: 56px; }
+  h1 { font-size: var(--fs-17); font-weight: 600; margin: 0; letter-spacing: var(--tracking-tight); }
+  .sub { color: var(--text-2); font-size: var(--fs-12); }
+  .grow { flex: 1; }
+  .btn { appearance: none; border: 0; border-radius: var(--r-pill); padding: 8px 16px; font-size: var(--fs-13);
+         font-family: inherit; cursor: pointer; transition: background var(--dur-1) var(--ease); }
+  .btn.primary { background: var(--accent); color: var(--text-invert); }
+  .btn.primary:hover { background: var(--accent-press); }
+  .btn.ghost { background: var(--surface-2); color: var(--text); }
+  .btn.ghost:hover { background: var(--surface-3); }
+  .btn:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
+  section { padding: var(--sp-12) 0 var(--sp-8); }
+  section h2 { font-size: var(--fs-22); font-weight: 600; margin: 0 0 var(--sp-2); letter-spacing: var(--tracking-tight); }
+  section .lead { color: var(--text-2); font-size: var(--fs-13); margin: 0 0 var(--sp-6); }
+  .grid { display: grid; grid-template-columns: 1fr; gap: var(--sp-6); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--sp-6); }
+  .card-head { display: flex; align-items: baseline; gap: var(--sp-3); margin-bottom: var(--sp-4); }
+  .no { font-size: var(--fs-11); font-weight: 500; letter-spacing: var(--tracking-wide); color: var(--text-3); }
+  .name { font-size: var(--fs-17); font-weight: 600; }
+  .pick { margin-left: auto; display: flex; gap: var(--sp-2); }
+  .pick label { font-size: var(--fs-12); display: flex; align-items: center; gap: 4px; cursor: pointer;
+                padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
+  .pick input { accent-color: var(--accent); }
+  .pick label.rec { border-color: var(--accent); background: var(--accent-soft); }
+  .variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--sp-4); }
+  .variant { border: 1px dashed var(--line-strong); border-radius: var(--r-md); padding: var(--sp-3); background: var(--bg); }
+  .variant .tag { font-size: var(--fs-11); color: var(--text-3); margin-bottom: var(--sp-2); letter-spacing: var(--tracking-wide); }
+  .note { margin-top: var(--sp-4); display: grid; grid-template-columns: 80px 1fr; gap: var(--sp-2) var(--sp-3);
+          font-size: var(--fs-12); color: var(--text-2); }
+  .note b { color: var(--text); font-weight: 500; }
+  details { margin-top: var(--sp-3); }
+  summary { cursor: pointer; font-size: var(--fs-12); color: var(--accent); }
+  pre { margin: var(--sp-2) 0 0; padding: var(--sp-3); background: var(--surface-2); border-radius: var(--r-sm);
+        font-family: var(--font-mono); font-size: var(--fs-11); overflow-x: auto; }
+  /* —— 样张内部通用件 —— */
+  .demo-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-4); box-shadow: var(--shadow-1); }
+  .demo-row { display: flex; align-items: center; height: 44px; border-bottom: 1px solid var(--line); font-size: var(--fs-13); }
+  .demo-row.dense { height: 36px; font-size: var(--fs-13); }
+  .demo-row:last-child { border-bottom: 0; }
+  .muted { color: var(--text-2); }
+  .num { font-variant-numeric: tabular-nums; }
+  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: var(--r-pill);
+          font-size: var(--fs-11); background: var(--surface-2); color: var(--text-2); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.bad { background: var(--danger-soft); color: var(--danger); }
+  .input { height: 36px; width: 100%; border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+           padding: 0 12px; font-size: var(--fs-14); font-family: inherit; background: var(--surface); color: var(--text); }
+  .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: var(--fs-12); color: var(--text-2); }
+  .ring { --p: 75; width: 96px; height: 96px; position: relative; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .val { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--fs-22);
+               font-weight: 600; font-variant-numeric: tabular-nums; }
+  .attrbar { height: 8px; border-radius: var(--r-pill); overflow: hidden; display: flex; gap: 2px; background: var(--surface-2); }
+  .attrbar i { display: block; height: 100%; }
+  .attrbar .env { background: repeating-linear-gradient(45deg, var(--attr-env) 0 4px, color-mix(in srgb, var(--attr-env) 70%, white) 4px 8px); }
+  .attrbar .case { background: repeating-radial-gradient(circle at 2px 2px, var(--attr-case) 0 1px, color-mix(in srgb, var(--attr-case) 55%, white) 1px 4px); }
+  .attrbar .bug { background: var(--attr-bug); }
+  .legend { display: flex; gap: var(--sp-4); margin-top: var(--sp-3); font-size: var(--fs-12); color: var(--text-2); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend em { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  .skel { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--surface-2), var(--surface-3), var(--surface-2)); }
+  footer { border-top: 1px solid var(--line); padding: var(--sp-6) 0 var(--sp-16); color: var(--text-3); font-size: var(--fs-12); }
+  .receipt { white-space: pre-wrap; background: var(--surface-2); border-radius: var(--r-md); padding: var(--sp-4);
+             font-family: var(--font-mono); font-size: var(--fs-11); display: none; margin-top: var(--sp-4); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>CasePilot 视觉样张库</h1>
+    <span class="sub">14 张 · 4 章 · 每张两个真实变体</span>
+    <span class="grow"></span>
+    <button class="btn ghost" id="clear">清空选择</button>
+    <button class="btn primary" id="export">导出回执</button>
+  </div>
+</header>
+
+<main class="wrap" id="root"></main>
+
+<footer class="wrap">
+  勾选规则：A 用 / B 不用 / C 都不用。带蓝框的是 AI 预推荐（附理由）。未勾选且无预推荐的会进「未决清单」。
+  <pre class="receipt" id="receipt"></pre>
+</footer>
+
+<script>
+const SPECS = [
+  /* ===== 第 1 章 底色与容器 ===== */
+  { id: "c1-1", ch: "底色与容器", name: "页面底与卡片",
+    why: "苹果官网的底是极淡的灰白，卡片纯白，靠 1px 描边而不是重阴影分层。",
+    tried: "先试了纯白底 + 灰卡，卡片像被“挖空”，层级反而乱；改回浅底白卡才稳。",
+    map: "正文背景、所有白卡容器。",
+    rec: "A",
+    v: [
+      { k: "A · 浅底白卡（推荐）", html: `<div style="background:var(--bg);padding:16px;border-radius:12px"><div class="demo-card"><div style="font-size:17px;font-weight:600">接口测试</div><div class="muted" style="font-size:12px;margin-top:4px">填接口 → 生成 → 执行</div></div></div>` },
+      { k: "B · 白底灰卡", html: `<div style="background:var(--surface);padding:16px;border-radius:12px;border:1px solid var(--line)"><div style="background:var(--surface-2);border-radius:12px;padding:16px"><div style="font-size:17px;font-weight:600">接口测试</div><div class="muted" style="font-size:12px;margin-top:4px">填接口 → 生成 → 执行</div></div></div>` }
+    ] },
+  { id: "c1-2", ch: "底色与容器", name: "内容宽度与留白",
+    why: "工具页最怕满屏拉伸：内容限宽 1280、左右 24 留白，眼睛有落点。",
+    tried: "全宽试过，宽屏下表格拉成一条直线，读数困难。",
+    map: "主内容区容器。",
+    rec: "A",
+    v: [
+      { k: "A · 限宽居中（推荐）", html: `<div style="background:var(--surface-2);padding:12px"><div style="max-width:260px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px">内容区 1280 居中</div></div>` },
+      { k: "B · 全宽", html: `<div style="background:var(--surface-2);padding:12px"><div style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px">内容区铺满</div></div>` }
+    ] },
+  { id: "c1-3", ch: "底色与容器", name: "分组：留白 vs 分隔线",
+    why: "苹果靠留白分组；分隔线只在同组内用，别把页面切成表格。",
+    tried: "满屏横线试过，页面像 Excel；改成大留白 + 组内细线。",
+    map: "设置区、结果区。",
+    rec: "A",
+    v: [
+      { k: "A · 留白分组（推荐）", html: `<div style="display:grid;gap:18px"><div><div style="font-size:12px;color:var(--text-3)">基础</div><div class="demo-row">接口地址</div></div><div><div style="font-size:12px;color:var(--text-3)">选项</div><div class="demo-row">用例条数 <span class="grow"></span><span class="muted">8</span></div></div></div>` },
+      { k: "B · 全分隔线", html: `<div><div style="border-bottom:1px solid var(--line)"><div class="demo-row" style="border-bottom:1px solid var(--line)">基础 / 接口地址</div></div><div class="demo-row">选项 / 用例条数 <span class="grow"></span><span class="muted">8</span></div></div>` }
+    ] },
+  { id: "c1-4", ch: "底色与容器", name: "阴影层级",
+    why: "只留两级：静置 1px+微阴影，浮层 8/30；第三级只给模态。",
+    tried: "给卡片加 18/48 大阴影，整页发灰像浮起来。",
+    map: "卡片、抽屉、弹窗。",
+    rec: "A",
+    v: [
+      { k: "A · 两级（推荐）", html: `<div style="display:flex;gap:12px"><div class="demo-card" style="flex:1;font-size:12px">静置</div><div class="demo-card" style="flex:1;box-shadow:var(--shadow-2);font-size:12px">浮层</div></div>` },
+      { k: "B · 一级大阴影", html: `<div style="display:flex;gap:12px"><div class="demo-card" style="flex:1;box-shadow:var(--shadow-3);font-size:12px">卡片也大阴影</div><div class="demo-card" style="flex:1;box-shadow:var(--shadow-3);font-size:12px">浮层同款</div></div>` }
+    ] },
+
+  /* ===== 第 2 章 表格与数据密集 ===== */
+  { id: "c2-1", ch: "表格与数据密集", name: "行高与密度",
+    why: "标准 44px 行高，一屏 8-10 条；紧凑 36 是给自用留的后门。",
+    tried: "40px 试过，中文标签挤；44 最稳。",
+    map: "用例表、历史表。",
+    rec: "A",
+    v: [
+      { k: "A · 44px 标准（推荐）", html: `<div><div class="demo-row"><span class="pill">P0</span><span style="margin-left:10px">登录成功进入商品页</span><span class="grow"></span><span class="muted num">1757ms</span></div><div class="demo-row"><span class="pill">P0</span><span style="margin-left:10px">密码错误给出提示</span><span class="grow"></span><span class="muted num">1324ms</span></div><div class="demo-row"><span class="pill">P1</span><span style="margin-left:10px">搜索键盘出结果</span><span class="grow"></span><span class="muted num">3745ms</span></div></div>` },
+      { k: "B · 36px 紧凑", html: `<div><div class="demo-row dense"><span class="pill">P0</span><span style="margin-left:10px">登录成功进入商品页</span><span class="grow"></span><span class="muted num">1757ms</span></div><div class="demo-row dense"><span class="pill">P0</span><span style="margin-left:10px">密码错误给出提示</span><span class="grow"></span><span class="muted num">1324ms</span></div><div class="demo-row dense"><span class="pill">P1</span><span style="margin-left:10px">搜索键盘出结果</span><span class="grow"></span><span class="muted num">3745ms</span></div></div>` }
+    ] },
+  { id: "c2-2", ch: "表格与数据密集", name: "长文本与省略",
+    why: "标题单行省略 + 悬停看全文；不要在行内换行把表格撑高。",
+    tried: "允许换行，两行后行高不齐，扫读断裂。",
+    map: "用例标题、失败原因。",
+    rec: "A",
+    v: [
+      { k: "A · 省略 + tooltip（推荐）", html: `<div class="demo-row" title="空购物车结算应给出提示并且按钮不跳转"><span style="max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">空购物车结算应给出提示并且按钮不跳转</span></div>` },
+      { k: "B · 换行展示", html: `<div class="demo-row" style="height:auto;padding:8px 0;align-items:flex-start"><span>空购物车结算应给出提示<br>并且按钮不跳转</span></div>` }
+    ] },
+  { id: "c2-3", ch: "表格与数据密集", name: "数字与空值",
+    why: "数字等宽对齐，空值统一「—」，时间只一种格式。",
+    tried: "空值用空白，列对齐看着像缺数据；改「—」一眼看懂。",
+    map: "KPI、耗时、通过率、时间列。",
+    rec: "A",
+    v: [
+      { k: "A · 等宽 + 破折号（推荐）", html: `<div class="demo-card" style="font-size:13px"><div class="demo-row"><span>耗时</span><span class="grow"></span><span class="num">1,757 ms</span></div><div class="demo-row"><span>失败归因</span><span class="grow"></span><span class="muted">—</span></div><div class="demo-row"><span>时间</span><span class="grow"></span><span class="num">2026-12-10 05:20</span></div></div>` },
+      { k: "B · 空白", html: `<div class="demo-card" style="font-size:13px"><div class="demo-row"><span>耗时</span><span class="grow"></span><span>1757ms</span></div><div class="demo-row"><span>失败归因</span><span class="grow"></span><span></span></div><div class="demo-row"><span>时间</span><span class="grow"></span><span>12/10 5:20</span></div></div>` }
+    ] },
+  { id: "c2-4", ch: "表格与数据密集", name: "状态徽标",
+    why: "通过/失败用淡底深字，不用整行染色；颜色 + 文字双编码。",
+    tried: "整行红底试过，失败一条全表刺眼。",
+    map: "用例状态、归因标签。",
+    rec: "A",
+    v: [
+      { k: "A · 淡底徽标（推荐）", html: `<div class="demo-row"><span class="pill ok">通过</span><span style="margin-left:8px">UI-001 登录成功</span></div><div class="demo-row"><span class="pill bad">失败</span><span style="margin-left:8px">UI-004 空购物车</span></div>` },
+      { k: "B · 整行染色", html: `<div class="demo-row" style="background:var(--ok-soft)"><span style="margin-left:4px">UI-001 登录成功</span></div><div class="demo-row" style="background:var(--danger-soft)"><span style="margin-left:4px">UI-004 空购物车</span></div>` }
+    ] },
+
+  /* ===== 第 3 章 表单与按钮 ===== */
+  { id: "c3-1", ch: "表单与按钮", name: "按钮主次",
+    why: "一屏一个实心主按钮；次级描边/淡底；第三级纯文字。禁止发光。",
+    tried: "三个实心按钮并排试过，视线没有落点。",
+    map: "生成/执行/导出/重试。",
+    rec: "A",
+    v: [
+      { k: "A · 实心 + 淡底（推荐）", html: `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary">生成用例</button><button class="btn ghost">填入示例</button><button class="btn" style="background:transparent;color:var(--accent)">导出</button></div>` },
+      { k: "B · 全实心", html: `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary">生成用例</button><button class="btn primary" style="background:var(--surface-3);color:var(--text)">填入示例</button><button class="btn primary" style="background:var(--surface-3);color:var(--text)">导出</button></div>` }
+    ] },
+  { id: "c3-2", ch: "表单与按钮", name: "输入框与焦点",
+    why: "焦点用 3px 外环而不是描边变色，键盘操作看得见。",
+    tried: "只变边框色，弱光环境下几乎看不出焦点。",
+    map: "接口地址、页面 URL、测试数据。",
+    rec: "A",
+    v: [
+      { k: "A · 外环焦点（推荐）", html: `<div class="field"><label>被测接口</label><input class="input" value="POST /api/demo/login" style="border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)"></div>` },
+      { k: "B · 仅描边变色", html: `<div class="field"><label>被测接口</label><input class="input" value="POST /api/demo/login" style="border-color:var(--accent)"></div>` }
+    ] },
+  { id: "c3-3", ch: "表单与按钮", name: "加载与防重复",
+    why: "按钮在跑时不只转圈，还要写清“在干什么、多久了”，禁止重复点。",
+    tried: "只换 spinner，用户仍会连点，后端并发被打满。",
+    map: "生成、执行、扫描、代理启动。",
+    rec: "A",
+    v: [
+      { k: "A · 文案+计时（推荐）", html: `<button class="btn primary" disabled style="opacity:.85;display:inline-flex;align-items:center;gap:8px">生成中… 已 12s <span style="width:12px;height:12px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;display:inline-block"></span></button>` },
+      { k: "B · 纯 spinner", html: `<button class="btn primary" disabled style="opacity:.85;width:120px"><span style="width:12px;height:12px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;display:inline-block"></span></button>` }
+    ] },
+  { id: "c3-4", ch: "表单与按钮", name: "内联错误提示",
+    why: "错误贴在字段下方，一句话说清“哪错了 + 怎么改”，不用 toast 顶走。",
+    tried: "统一用 toast，错误一多就叠成一堆，且离开字段就找不到。",
+    map: "表单校验、生成失败。",
+    rec: "A",
+    v: [
+      { k: "A · 字段下方（推荐）", html: `<div class="field"><label>被测接口</label><input class="input" value="" style="border-color:var(--danger)"><div style="font-size:12px;color:var(--danger)">填写接口信息，例如 POST /api/login {username,password}</div></div>` },
+      { k: "B · 顶部 toast", html: `<div style="display:grid;gap:10px"><input class="input" placeholder="被测接口"><div style="background:var(--danger-soft);color:var(--danger);padding:8px 12px;border-radius:8px;font-size:12px">请求失败：参数不合法</div></div>` }
+    ] },
+
+  /* ===== 第 4 章 浏览器代理面板部件 ===== */
+  { id: "c4-1", ch: "代理面板部件", name: "环形进度（签名件 1）",
+    why: "唯一的“表现欲”：描边生长 + 数字滚动，800ms 一次，代表执行完成。",
+    tried: "进度条 + 百分比文字试过，太常见；环更有“完成感”。",
+    map: "结果看板左上。",
+    rec: "A",
+    v: [
+      { k: "A · 环 + 中心数字（推荐）", html: `<div class="ring"><svg viewBox="0 0 120 120" width="96" height="96"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--surface-3)" stroke-width="10"></circle><circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="81.7"></circle></svg><div class="val">75%</div></div>` },
+      { k: "B · 细进度条", html: `<div style="width:100%"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-2)"><span>通过率</span><span class="num">75%</span></div><div style="height:6px;background:var(--surface-3);border-radius:999px;margin-top:6px"><div style="width:75%;height:100%;background:var(--accent);border-radius:999px"></div></div></div>` }
+    ] },
+  { id: "c4-2", ch: "代理面板部件", name: "归因色带（签名件 2）",
+    why: "失败归因用“色 + 图案”双编码，色弱也能分；长度即比例，一眼看主因。",
+    tried: "三色饼图试过，小块看不清且和环撞形。",
+    map: "报告页、结果区归因。",
+    rec: "A",
+    v: [
+      { k: "A · 分段色带（推荐）", html: `<div><div class="attrbar"><i class="env" style="width:20%"></i><i class="case" style="width:60%"></i><i class="bug" style="width:20%"></i></div><div class="legend"><span><em style="background:var(--attr-env)"></em>环境 1</span><span><em style="background:var(--attr-case)"></em>用例 3</span><span><em style="background:var(--attr-bug)"></em>疑似缺陷 1</span></div></div>` },
+      { k: "B · 三色环形", html: `<div style="display:flex;align-items:center;gap:12px"><div class="ring" style="width:64px;height:64px"><svg viewBox="0 0 120 120" width="64" height="64"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--attr-case)" stroke-width="12" stroke-dasharray="196 130"></circle><circle cx="60" cy="60" r="52" fill="none" stroke="var(--attr-bug)" stroke-width="12" stroke-dasharray="65 261" stroke-dashoffset="-196"></circle></svg></div><div class="legend" style="flex-direction:column;gap:4px"><span><em style="background:var(--attr-case)"></em>用例 3</span><span><em style="background:var(--attr-bug)"></em>缺陷 1</span></div></div>` }
+    ] },
+  { id: "c4-3", ch: "代理面板部件", name: "实况帧 + 步骤时间线",
+    why: "左边大图看当下，右边缩略轨看历史；点缩略图切回那一步。",
+    tried: "只给大图，回看要翻日志；加缩略轨后演示讲解顺得多。",
+    map: "代理面板实况区。",
+    rec: "A",
+    v: [
+      { k: "A · 大图 + 缩略轨（推荐）", html: `<div style="display:flex;gap:8px"><div style="flex:1;height:96px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(160deg,var(--surface-2),var(--surface-3));display:grid;place-items:center;font-size:11px;color:var(--text-3)">当前帧</div><div style="width:52px;display:grid;gap:6px"><div style="height:26px;border:1px solid var(--accent);border-radius:4px;background:var(--accent-soft)"></div><div style="height:26px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2)"></div><div style="height:26px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2)"></div></div></div>` },
+      { k: "B · 只给大图", html: `<div style="height:96px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(160deg,var(--surface-2),var(--surface-3));display:grid;place-items:center;font-size:11px;color:var(--text-3)">当前帧（无历史）</div>` }
+    ] },
+  { id: "c4-4", ch: "代理面板部件", name: "动作卡（含 reason）",
+    why: "每步都写“为什么这么做”，是透明化叙事的心脏；编号 + 动作 + 理由三行。",
+    tried: "只显示动作，面试官看不出智能在哪。",
+    map: "代理动作日志。",
+    rec: "A",
+    v: [
+      { k: "A · 带理由（推荐）", html: `<div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px"><div style="font-size:11px;color:var(--text-3);letter-spacing:.02em">第 3 步 · fill</div><div style="font-size:13px;margin-top:2px">用户名输入框 ← demo</div><div style="font-size:12px;color:var(--text-2);margin-top:4px">理由：目标要求登录，先填账号</div></div>` },
+      { k: "B · 只有动作", html: `<div style="border:1px solid var(--line);border-radius:8px;padding:10px 12px"><div style="font-size:11px;color:var(--text-3)">3 · fill</div><div style="font-size:13px;margin-top:2px">#username ← demo</div></div>` }
+    ] },
+  { id: "c4-5", ch: "代理面板部件", name: "预算进度",
+    why: "步数/时长/额度都要看得见，超限自动停；这是安全感的来源。",
+    tried: "只在日志里报错，用户不知道离上限还有多远。",
+    map: "代理控制条。",
+    rec: "A",
+    v: [
+      { k: "A · 三条微条（推荐）", html: `<div style="display:grid;gap:6px;font-size:11px;color:var(--text-2)"><div><div style="display:flex;justify-content:space-between"><span>步数</span><span class="num">4 / 12</span></div><div style="height:4px;background:var(--surface-3);border-radius:999px;margin-top:4px"><div style="width:33%;height:100%;background:var(--accent);border-radius:999px"></div></div></div><div><div style="display:flex;justify-content:space-between"><span>时长</span><span class="num">42 / 180s</span></div><div style="height:4px;background:var(--surface-3);border-radius:999px;margin-top:4px"><div style="width:23%;height:100%;background:var(--accent);border-radius:999px"></div></div></div></div>` },
+      { k: "B · 只有文字", html: `<div style="font-size:12px;color:var(--text-2)">步数 4/12 · 时长 42/180s</div>` }
+    ] }
+];
+
+const CH_LEAD = {
+  "底色与容器": "先把“底”定下来：浅灰白 + 白卡 + 1px 描边，后面所有组件都在这上面长。",
+  "表格与数据密集": "工具的说服力在表格：行高、对齐、省略、状态，四个变量决定“专业不专业”。",
+  "表单与按钮": "表单是入口，按钮是节奏：主次分明、焦点可见、错误就近。",
+  "代理面板部件": "新面板专用件：环与色带是签名，时间线与动作卡是叙事。"
+};
+
+const nodes = {};
+function render() {
+  const root = document.getElementById("root");
+  const chapters = [...new Set(SPECS.map(s => s.ch))];
+  root.innerHTML = chapters.map(ch => `
+    <section>
+      <h2>${ch}</h2>
+      <p class="lead">${CH_LEAD[ch] || ""}</p>
+      <div class="grid">${SPECS.filter(s => s.ch === ch).map(card).join("")}</div>
+    </section>`).join("");
+  document.querySelectorAll("input[type=radio]").forEach(r => r.addEventListener("change", () => {
+    Object.keys(nodes).forEach(k => nodes[k].classList.remove("rec"));
+  }));
+}
+
+function card(s) {
+  const opts = ["A", "B", "C"].map(v => `
+    <label class="${s.rec === v ? "rec" : ""}">
+      <input type="radio" name="${s.id}" value="${v}"> ${v}${v === "C" ? " 都不用" : v === "A" ? " 用" : " 不用"}
+      ${s.rec === v ? " ★" : ""}
+    </label>`).join("");
+  return `
+  <article class="card" id="card-${s.id}">
+    <div class="card-head">
+      <span class="no">${s.id.toUpperCase()}</span>
+      <span class="name">${s.name}</span>
+      <div class="pick">${opts}</div>
+    </div>
+    <div class="variants">${s.v.map(x => `<div class="variant"><div class="tag">${x.k}</div>${x.html}</div>`).join("")}</div>
+    <div class="note">
+      <b>为什么</b><span>${s.why}</span>
+      <b>试错记录</b><span>${s.tried}</span>
+      <b>项目对照</b><span>${s.map}</span>
+    </div>
+    <details><summary>可复制代码（与上方展示一致）</summary><pre>${escapeHtml(s.v[0].html)}</pre></details>
+  </article>`;
+}
+
+function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+document.getElementById("export").addEventListener("click", () => {
+  const picked = {}, undecided = [];
+  SPECS.forEach(s => {
+    const el = document.querySelector(`input[name="${s.id}"]:checked`);
+    if (el) picked[s.id] = el.value;
+    else if (!s.rec) undecided.push(s.id);
+  });
+  const byRec = SPECS.filter(s => s.rec && !picked[s.id]).map(s => `${s.id}→${s.rec}`);
+  const diff = SPECS.filter(s => picked[s.id] && picked[s.id] !== s.rec).map(s => `${s.id}: 推荐 ${s.rec}，选 ${picked[s.id]}`);
+  const cfg = SPECS.filter(s => (picked[s.id] || s.rec) && (picked[s.id] || s.rec) !== "C")
+    .map(s => `${s.id}:"${picked[s.id] || s.rec}"`).join(", ");
+  const receipt = [
+    "【视觉决策回执】",
+    `按改判：${diff.length ? diff.join("；") : "无"}`,
+    `按推荐：${byRec.length ? byRec.join("；") : "无"}`,
+    `未决清单：${undecided.length ? undecided.join("；") : "无"}`,
+    "",
+    "落成配置（粘进 DESIGN.md 第 11 章 + 前端 const ui）：",
+    `const ui = { ${cfg} };`
+  ].join("\n");
+  const box = document.getElementById("receipt");
+  box.style.display = "block";
+  box.textContent = receipt;
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+  document.querySelectorAll("input[type=radio]").forEach(r => (r.checked = false));
+  document.getElementById("receipt").style.display = "none";
+});
+
+render();
+</script>
+</body>
+</html>
