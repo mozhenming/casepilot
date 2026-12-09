@@ -1,6 +1,8 @@
 # AI 用例生成器：接口信息 → 结构化测试用例（含设计思路 rationale）
 # LLM：MiMo（openai-compatible），key 从 .env.local 读
 import json, re, urllib.request, pathlib
+# 禁用代理（socks5:// env 会被 urllib 误读；MiMo 直连可达）
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 _env = (ROOT / ".env.local").read_text(encoding="utf-8") if (ROOT / ".env.local").exists() else ""

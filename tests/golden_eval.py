@@ -1,6 +1,8 @@
 # CasePilot 金标评测：20 个接口场景评「用例生成质量」（Llm-as-judge）
 # 用法：python tests/golden_eval.py （需服务跑在 :8600）
 import json, re, time, urllib.request, pathlib
+# 禁用代理（127.0.0.1 被系统 SOCKS 代理劫持的坑）
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 env = (ROOT / ".env.local").read_text(encoding="utf-8")
