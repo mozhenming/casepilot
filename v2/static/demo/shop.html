@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunrise 商店 · CasePilot 演示被测页面</title>
+<style>
+  :root{--ink:#101828;--muted:#667085;--line:#e4e7ec;--brand:#4f46e5;--brand2:#06b6d4}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);
+       background:linear-gradient(180deg,#f8fafc,#eef2ff 60%,#f8fafc)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:18px 32px;background:#fff;border-bottom:1px solid var(--line)}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+  .mark{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  .cart{font-size:13px;color:var(--muted)}
+  .cart b{color:var(--ink)}
+  main{max-width:920px;margin:32px auto;padding:0 20px;display:grid;gap:20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(16,24,40,.05)}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}
+  input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;outline:none;transition:.15s}
+  input:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  button{cursor:pointer;border:0;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:600;transition:.15s}
+  .primary{background:var(--brand);color:#fff;width:100%;margin-top:18px}
+  .primary:hover{background:#4338ca}
+  .ghost{background:#f2f4f7;color:var(--ink)}
+  .ghost:hover{background:#e4e7ec}
+  .err{display:none;margin-top:12px;background:#fef3f2;border:1px solid #fecdca;color:#b42318;padding:8px 12px;border-radius:8px;font-size:13px}
+  .err.show{display:block}
+  .ok{display:none;margin-top:12px;background:#ecfdf3;border:1px solid #a6f4c5;color:#027a48;padding:8px 12px;border-radius:8px;font-size:13px}
+  .ok.show{display:block}
+  .hidden{display:none}
+  .row{display:flex;gap:12px;align-items:center}
+  .row input{flex:1}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:16px}
+  .p{border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .p h3{margin:0;font-size:15px}
+  .p .price{color:var(--brand);font-weight:700}
+  .p .stock{font-size:12px;color:var(--muted)}
+  .p button{align-self:flex-start;margin-top:6px}
+  .p.sold button{background:#f2f4f7;color:#98a2b3;cursor:not-allowed}
+  .banner{padding:14px 18px;border-radius:12px;background:#eef2ff;color:#3730a3;font-size:13px;margin-top:10px}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+  .total{font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="mark"></span> Sunrise 商店</div>
+  <div class="cart">购物车 <b id="cart-count">0</b> 件</div>
+</header>
+<main>
+  <section class="card" id="login-card">
+    <h1>登录</h1>
+    <div class="sub">演示账号：demo / demo123</div>
+    <label for="username">用户名</label>
+    <input id="username" placeholder="请输入用户名" autocomplete="off">
+    <label for="password">密码</label>
+    <input id="password" type="password" placeholder="请输入密码" autocomplete="off">
+    <button class="primary" id="login-btn">登录</button>
+    <div class="err" id="login-err"></div>
+  </section>
+
+  <section class="card hidden" id="shop-card">
+    <div class="row">
+      <div>
+        <h1 id="welcome">欢迎，demo</h1>
+        <div class="sub">今天想买点什么？</div>
+      </div>
+      <button class="ghost" id="logout-btn">退出登录</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <input id="search" placeholder="搜索商品">
+      <button class="ghost" id="search-btn">搜索</button>
+    </div>
+    <div class="banner" id="tip">支持搜索、加入购物车、结算。</div>
+    <div class="grid" id="products"></div>
+    <div class="toolbar">
+      <div class="total">合计：¥<span id="total">0</span></div>
+      <button class="primary" style="width:auto;margin:0" id="checkout-btn">结算</button>
+    </div>
+    <div class="ok" id="order-ok"></div>
+    <div class="err" id="order-err"></div>
+  </section>
+</main>
+<script>
+const PRODUCTS = [
+  {id: 1, name: "机械键盘 K87", price: 399, stock: 100},
+  {id: 2, name: "人体工学椅", price: 1299, stock: 3},
+  {id: 3, name: "4K 显示器", price: 1899, stock: 0},
+];
+let cart = 0, total = 0, logged = false;
+const $ = id => document.getElementById(id);
+
+function render(filter = "") {
+  const list = PRODUCTS.filter(p => !filter || p.name.includes(filter));
+  $("products").innerHTML = list.map(p => `
+    <div class="p ${p.stock === 0 ? "sold" : ""}">
+      <h3>${p.name}</h3>
+      <div class="price">¥${p.price}</div>
+      <div class="stock">库存 ${p.stock} 件</div>
+      <button class="ghost" data-id="${p.id}" ${p.stock === 0 ? "disabled" : ""}>
+        ${p.stock === 0 ? "已售罄" : "加入购物车"}
+      </button>
+    </div>`).join("") || `<div class="banner">没有找到相关商品</div>`;
+  document.querySelectorAll("[data-id]").forEach(btn => {
+    btn.onclick = () => {
+      const p = PRODUCTS.find(x => x.id === +btn.dataset.id);
+      if (!p || p.stock === 0) return;
+      cart += 1; total += p.price;
+      $("cart-count").textContent = cart; $("total").textContent = total;
+      $("tip").textContent = `已加入：${p.name}，购物车共 ${cart} 件`;
+      $("order-ok").classList.remove("show"); $("order-err").classList.remove("show");
+    };
+  });
+}
+
+$("login-btn").onclick = () => {
+  const u = $("username").value.trim(), p = $("password").value;
+  const err = $("login-err");
+  if (!u || !p) { err.textContent = "请填写用户名和密码"; err.classList.add("show"); return; }
+  if (u === "demo" && p === "demo123" || u === "tester" && p === "test123") {
+    logged = true; err.classList.remove("show");
+    $("login-card").classList.add("hidden"); $("shop-card").classList.remove("hidden");
+    $("welcome").textContent = "欢迎，" + u;
+    render();
+  } else {
+    err.textContent = "用户名或密码错误"; err.classList.add("show");
+  }
+};
+
+$("logout-btn").onclick = () => {
+  logged = false; $("shop-card").classList.add("hidden"); $("login-card").classList.remove("hidden");
+  $("username").value = ""; $("password").value = ""; $("login-err").classList.remove("show");
+};
+
+$("search-btn").onclick = () => {
+  render($("search").value.trim());
+  $("tip").textContent = $("search").value.trim() ? `搜索：${$("search").value.trim()}` : "已显示全部商品";
+};
+
+$("checkout-btn").onclick = () => {
+  const ok = $("order-ok"), err = $("order-err");
+  ok.classList.remove("show"); err.classList.remove("show");
+  if (cart === 0) { err.textContent = "购物车为空，请先添加商品"; err.classList.add("show"); return; }
+  ok.textContent = `下单成功，共 ${cart} 件，应付 ¥${total}`; ok.classList.add("show");
+  cart = 0; total = 0; $("cart-count").textContent = 0; $("total").textContent = 0;
+};
+
+render();
+</script>
+</body>
+</html>
+

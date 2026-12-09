@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CasePilot · AI 测试用例平台</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --panel:#fff; --ink:#0f172a; --muted:#6b7280; --line:#e7e9f0;
+    --brand:#4f46e5; --brand2:#06b6d4; --ok:#059669; --bad:#dc2626; --warn:#d97706;
+    --sidebar:#0b1020; --sidebar-ink:#cbd5e1; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+       -webkit-font-smoothing:antialiased}
+  .app{display:flex;min-height:100vh}
+  /* ---------------- 侧栏 */
+  .sidebar{width:236px;flex:0 0 236px;background:radial-gradient(120% 80% at 0% 0%,#1b2450 0%,#0b1020 55%);
+           color:var(--sidebar-ink);padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:22px}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 6px}
+  .mark{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--brand),var(--brand2));
+        box-shadow:0 6px 18px rgba(79,70,229,.45)}
+  .brand b{color:#fff;font-size:15px;letter-spacing:.2px}
+  .brand small{display:block;color:#7c8aa8;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase}
+  .nav{display:flex;flex-direction:column;gap:4px}
+  .nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+              color:#aeb9d0;font-size:13.5px;transition:.15s}
+  .nav button:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav button.active{background:linear-gradient(90deg,rgba(99,102,241,.28),rgba(99,102,241,.08));color:#fff;
+                     box-shadow:inset 2px 0 0 #818cf8}
+  .nav .ico{width:18px;height:18px;display:flex;align-items:center;justify-content:center;opacity:.9}
+  .nav .ico svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .side-foot{margin-top:auto;font-size:11.5px;color:#7c8aa8;line-height:1.7;border-top:1px solid rgba(255,255,255,.08);padding-top:14px}
+  .side-foot b{color:#dbeafe;font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;margin-right:6px;box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+  /* ---------------- 主区 */
+  main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{position:sticky;top:0;z-index:9;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;
+          padding:22px 32px 16px;background:rgba(246,247,251,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .topbar h1{margin:0;font-size:20px;letter-spacing:-.2px}
+  .topbar p{margin:3px 0 0;color:var(--muted);font-size:12.5px}
+  .pill{font-size:11.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;color:var(--muted)}
+  .pill b{color:var(--ink)}
+  .content{padding:22px 32px 60px;max-width:1180px;width:100%}
+  .view{display:none;animation:fade .22s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  /* ---------------- 步骤条 */
+  .steps{display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+  .step{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .step i{font-style:normal;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;
+          background:#e9ecf5;color:#7b8496;font-weight:700}
+  .step.done i{background:#dcfce7;color:#15803d}
+  .step.now i{background:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(79,70,229,.35)}
+  .step.now{color:var(--ink);font-weight:600}
+  .bar{flex:1;height:1px;background:var(--line);min-width:16px}
+  /* ---------------- 卡片 */
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;
+         box-shadow:0 1px 2px rgba(16,24,40,.04);margin-bottom:16px}
+  .panel h3{margin:0 0 4px;font-size:15px}
+  .panel .hint{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+  label.f{display:block;font-size:12.5px;font-weight:600;margin:14px 0 6px;color:#344054}
+  input[type=text],input[type=number],textarea,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+        font-size:13.5px;font-family:inherit;background:#fcfdff;outline:none;transition:.15s;color:var(--ink)}
+  input:focus,textarea:focus,select:focus{border-color:var(--brand);background:#fff;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  textarea{min-height:96px;resize:vertical;line-height:1.65}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:9px 15px;border-radius:10px;
+       font-size:13px;font-weight:600;border:1px solid var(--line);background:#fff;color:#344054;transition:.15s}
+  .btn:hover{border-color:#c9cede;background:#fbfbfe}
+  .btn.primary{background:linear-gradient(135deg,var(--brand),#6366f1);color:#fff;border-color:transparent;
+               box-shadow:0 6px 16px rgba(79,70,229,.28)}
+  .btn.primary:hover{filter:brightness(1.06)}
+  .btn.ghost{background:#f4f5fa;border-color:transparent;color:#475467}
+  .btn.ghost:hover{background:#eaecf5}
+  .btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
+  .btn[disabled]{opacity:.55;cursor:not-allowed;box-shadow:none}
+  .btn .spin{width:13px;height:13px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;
+             animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .meta-line{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:14px;flex-wrap:wrap}
+  /* ---------------- 表格 */
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:12.8px}
+  thead th{text-align:left;color:#667085;font-weight:600;font-size:11.5px;letter-spacing:.03em;text-transform:uppercase;
+           padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody td{padding:10px 8px;border-bottom:1px solid #f1f2f7;vertical-align:top}
+  tbody tr.main:hover{background:#fafbff;cursor:pointer}
+  tbody tr.detail td{background:#fafbff;padding:0}
+  .detail-box{padding:14px 16px 16px;display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:12.5px}
+  .detail-box h5{margin:0 0 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:#98a2b3}
+  .detail-box ul{margin:0;padding-left:18px;color:#475467}
+  .kv{color:#475467}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:#eef2ff;color:#3730a3}
+  .tag.gray{background:#f2f4f7;color:#475467}
+  .prio{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
+  .p0{background:#fef2f2;color:#b42318}.p1{background:#fffaeb;color:#b54708}.p2{background:#eff8ff;color:#175cd3}
+  .okc{color:var(--ok);font-weight:700}.badc{color:var(--bad);font-weight:700}
+  /* ---------------- 结果 */
+  .result-head{display:grid;grid-template-columns:150px 1fr;gap:24px;align-items:center}
+  .donut{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;position:relative}
+  .donut::after{content:"";position:absolute;inset:13px;background:#fff;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}
+  .donut b{position:relative;z-index:1;font-size:26px;letter-spacing:-1px}
+  .donut span{position:relative;z-index:1;display:block;font-size:11px;color:var(--muted);text-align:center;margin-top:-4px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcff}
+  .kpi i{font-style:normal;font-size:11.5px;color:var(--muted);display:block}
+  .kpi b{font-size:18px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .chip{font-size:11.5px;padding:3px 9px;border-radius:999px;background:#eef2ff;color:#3730a3;border:1px solid #e0e7ff}
+  .chip.bad{background:#fef3f2;color:#b42318;border-color:#fee4e2}
+  .chip.warn{background:#fffaeb;color:#b54708;border-color:#fef0c7}
+  .chip.ok{background:#ecfdf3;color:#027a48;border-color:#d1fadf}
+  .case-row{border:1px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden;background:#fff}
+  .case-row summary{cursor:pointer;list-style:none;padding:11px 14px;display:flex;gap:10px;align-items:center}
+  .case-row summary::-webkit-details-marker{display:none}
+  .case-row .t{flex:1;font-weight:600;font-size:13px}
+  .case-row .m{font-size:11.5px;color:var(--muted)}
+  .case-body{padding:0 14px 14px;border-top:1px dashed var(--line)}
+  .assert-table{margin-top:10px}
+  .assert-table td{padding:6px 8px;font-size:12px}
+  .note{border-radius:8px;padding:9px 12px;font-size:12.5px;margin-top:10px;line-height:1.6}
+  .note.warn{background:#fffaeb;border:1px solid #fef0c7;color:#93370d}
+  .note.bad{background:#fef3f2;border:1px solid #fee4e2;color:#912018}
+  .note.info{background:#f8fafc;border:1px solid var(--line);color:#475467}
+  pre{background:#0b1020;color:#c9d4e6;border-radius:10px;padding:12px 14px;overflow:auto;font-size:11.8px;line-height:1.6;
+      font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  .shots{display:flex;gap:12px;overflow-x:auto;padding:12px 0 4px}
+  .shot{min-width:230px;max-width:230px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+  .shot img{width:100%;display:block;border-bottom:1px solid var(--line)}
+  .shot .cap{padding:7px 9px;font-size:11.5px}
+  .shot .cap b{display:block;font-size:11.5px}
+  /* ---------------- 空态 / schema */
+  .empty{text-align:center;padding:52px 20px;color:var(--muted)}
+  .empty .big{width:46px;height:46px;border-radius:14px;background:#eef1f7;color:#98a2b3;font-size:24px;font-weight:600;
+              display:grid;place-items:center;margin:0 auto 12px;line-height:1}
+  .skeleton{height:14px;border-radius:6px;background:linear-gradient(90deg,#eef0f6 25%,#f7f8fc 37%,#eef0f6 63%);
+            background-size:400% 100%;animation:sk 1.3s ease infinite;margin:8px 0}
+  @keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+  /* ---------------- 趋势 */
+  .trend{display:flex;gap:8px;align-items:flex-end;height:110px;margin-top:14px}
+  .trend .bar{flex:1;min-width:14px;background:linear-gradient(180deg,#818cf8,#4f46e5);border-radius:6px 6px 2px 2px;position:relative}
+  .trend .bar span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)}
+  .trend .bar em{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:10px;color:#98a2b3;
+                 font-style:normal;white-space:nowrap}
+  /* ---------------- toast */
+  #toast{position:fixed;right:24px;bottom:24px;display:flex;flex-direction:column;gap:8px;z-index:50}
+  .toast{background:#101828;color:#fff;padding:10px 14px;border-radius:10px;font-size:12.5px;box-shadow:0 10px 28px rgba(16,24,40,.25);
+         animation:in .18s ease}
+  .toast.bad{background:#b42318}
+  @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .kbd{font-family:ui-monospace,monospace;font-size:11px;background:#f2f4f7;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  @media (max-width:1000px){.sidebar{display:none}.content{padding:18px}.grid2,.grid3{grid-template-columns:1fr}.result-head{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="mark"></span>
+      <div><b>CasePilot</b><small>AI Testing Platform</small></div>
+    </div>
+    <nav class="nav">
+      <button class="active" data-view="api"><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5"/></svg></span> 接口测试</button>
+      <button data-view="ui"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></span> 界面测试</button>
+      <button data-view="agent"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/></svg></span> Agent 探索</button>
+      <button data-view="history"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span> 执行历史</button>
+    </nav>
+    <div class="side-foot">
+      <div><span class="dot"></span><b id="model-name">模型加载中…</b></div>
+      <div id="env-line">接口与浏览器双引擎</div>
+      <div style="margin-top:8px">一份用例 → 手工文档 / 自动化脚本 / 浏览器执行</div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div>
+        <h1 id="page-title">接口测试</h1>
+        <p id="page-sub">描述接口 → AI 生成可执行用例 → 真发请求 → 归因报告</p>
+      </div>
+      <div class="row">
+        <span class="pill" id="pill-model">mimo</span>
+        <button class="btn ghost sm" onclick="loadHealth()">刷新状态</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- ================= 接口测试 ================= -->
+      <section class="view active" id="view-api">
+        <div class="steps">
+          <div class="step now" id="st-api-1"><i>1</i> 描述接口</div><div class="bar"></div>
+          <div class="step" id="st-api-2"><i>2</i> 生成用例</div><div class="bar"></div>
+          <div class="step" id="st-api-3"><i>3</i> 批量执行</div><div class="bar"></div>
+          <div class="step" id="st-api-4"><i>4</i> 报告</div>
+        </div>
+
+        <div class="panel">
+          <h3>被测对象</h3>
+          <p class="hint">支持 URL、cURL、OpenAPI 片段或纯文字描述。自带 demo 接口可直接点「填入示例」。</p>
+          <textarea id="api-target" placeholder="例：POST /api/demo/login  JSON {username:string 必填, password:string 必填}，成功返回 200 + data.token，失败 401"></textarea>
+          <div class="grid3" style="margin-top:14px">
+            <div>
+              <label class="f">测试关注点（可选）</label>
+              <input type="text" id="api-intent" placeholder="例：重点测登录鉴权与 token 传递">
+            </div>
+            <div>
+              <label class="f">用例条数</label>
+              <input type="number" id="api-count" value="6" min="2" max="20">
+            </div>
+            <div>
+              <label class="f">base_url</label>
+              <input type="text" id="api-base" value="http://127.0.0.1:8610">
+            </div>
+          </div>
+          <label class="f">生成约束 / 人工反馈（会沉淀进风格画像）</label>
+          <input type="text" id="api-constraints" placeholder="例：不要生成性能类用例；断言必须包含关键字段">
+          <label class="f">测试数据（每行 key=value，生成用例会优先使用这些真实值）</label>
+          <textarea id="api-data" style="min-height:104px">username=demo
+password=demo123
+valid_token=（登录后自动提取）
+product_id=1</textarea>
+          <label class="f">参考资料（可选，粘贴文档或上传 txt/md）</label>
+          <textarea id="api-refs" style="min-height:64px" placeholder="接口文档、需求片段、历史缺陷单…"></textarea>
+          <div class="actions">
+            <button class="btn primary" id="api-gen-btn" onclick="generateAPI()">生成用例</button>
+            <button class="btn ghost" onclick="fillDemoApi()">填入示例</button>
+            <label class="btn ghost" style="cursor:pointer">上传文档<input type="file" id="api-file" accept=".txt,.md,.json" hidden></label>
+            <span class="meta-line" id="api-gen-meta"></span>
+          </div>
+        </div>
+
+        <div class="panel" id="api-cases-panel">
+          <div class="row" style="justify-content:space-between">
+            <div><h3>用例集 <span class="tag gray" id="api-case-count">0 条</span></h3>
+                 <p class="hint" id="api-design-notes">生成后这里会显示 AI 的用例设计思路。</p>
+                 <div id="api-checks"></div></div>
+            <div class="row">
+              <button class="btn ghost sm" onclick="selectAll('api',true)">全选</button>
+              <button class="btn ghost sm" onclick="selectAll('api',false)">清空</button>
+            </div>
+          </div>
+          <div id="api-cases"><div class="empty"><div class="big">+</div>还没有用例：先描述接口，点「生成用例」</div></div>
+          <div class="actions" id="api-case-actions" style="display:none">
+            <button class="btn primary" id="api-run-btn" onclick="runAPI()">执行选中用例</button>
+            <button class="btn ghost" onclick="exportCases('api','xlsx')">导出 Excel</button>
+            <button class="btn ghost" onclick="exportCases('api','md')">导出 Markdown</button>
+            <button class="btn ghost" onclick="exportCases('api','pytest')">导出 pytest</button>
+            <button class="btn ghost" onclick="saveFeedback('api')">保存反馈约束</button>
+            <span class="meta-line" id="api-sel-meta"></span>
+          </div>
+        </div>
+
+        <div class="panel" id="api-result-panel" style="display:none">
+          <div id="api-result"></div>
+        </div>
+      </section>
+
+      <!-- ================= 界面测试 ================= -->
+      <section class="view" id="view-ui">
+        <div class="steps">
+          <div class="step now" id="st-ui-1"><i>1</i> 页面地址</div><div class="bar"></div>
+          <div class="step" id="st-ui-2"><i>2</i> 生成步骤</div><div class="bar"></div>
+          <div class="step" id="st-ui-3"><i>3</i> 浏览器执行</div><div class="bar"></div>
+          <div class="step" id="st-ui-4"><i>4</i> 截图报告</div>
+        </div>
+
+        <div class="panel">
+          <h3>被测页面</h3>
+          <p class="hint">AI 会先扫描页面交互元素，再按语义生成「点哪里、填什么、断言什么」，执行时定位失败还会自愈。</p>
+          <div class="grid3">
+            <div>
+              <label class="f">页面地址</label>
+              <input type="text" id="ui-url" value="/demo/shop">
+            </div>
+            <div>
+              <label class="f">用例条数</label>
+              <input type="number" id="ui-count" value="4" min="1" max="12">
+            </div>
+            <div>
+              <label class="f">操作</label>
+              <button class="btn ghost" style="width:100%" onclick="scanPage()">扫描页面元素</button>
+            </div>
+          </div>
+          <label class="f">要测什么</label>
+          <textarea id="ui-intent" placeholder="例：登录成功进入商品页；密码错误提示；空购物车结算提示">测试登录流程：正确账号能进商品页，密码错误有提示；搜索商品；加入购物车并结算</textarea>
+          <label class="f">参考资料 / 验收标准（可选）</label>
+          <input type="text" id="ui-refs" placeholder="例：密码错误时提示「用户名或密码错误」">
+          <label class="f">测试数据（每行 key=value）</label>
+          <textarea id="ui-data" style="min-height:104px">username=demo
+password=demo123
+wrong_password=111111
+keyword=键盘</textarea>
+          <div class="actions">
+            <button class="btn primary" id="ui-gen-btn" onclick="generateUI()">生成界面用例</button>
+            <button class="btn ghost" onclick="fillDemoUi()">填入示例</button>
+            <span class="meta-line" id="ui-gen-meta"></span>
+          </div>
+          <div id="ui-scan-result"></div>
+        </div>
+
+        <div class="panel">
+          <div class="row" style="justify-content:space-between">
+            <div><h3>界面用例 <span class="tag gray" id="ui-case-count">0 条</span></h3>
+                 <p class="hint" id="ui-design-notes">生成后这里会显示覆盖思路。</p>
+                 <div id="ui-checks"></div></div>
+            <div class="row">
+              <button class="btn ghost sm" onclick="selectAll('ui',true)">全选</button>
+              <button class="btn ghost sm" onclick="selectAll('ui',false)">清空</button>
+            </div>
+          </div>
+          <div id="ui-cases"><div class="empty"><div class="big">+</div>还没有界面用例</div></div>
+          <div class="actions" id="ui-case-actions" style="display:none">
+            <button class="btn primary" id="ui-run-btn" onclick="runUI()">在浏览器中执行</button>
+            <button class="btn ghost" onclick="exportCases('ui','xlsx')">导出 Excel</button>
+            <button class="btn ghost" onclick="exportCases('ui','md')">导出 Markdown</button>
+            <button class="btn ghost" onclick="exportCases('ui','playwright')">导出 Playwright</button>
+            <span class="meta-line" id="ui-sel-meta"></span>
+          </div>
+        </div>
+
+        <div class="panel" id="ui-result-panel" style="display:none"><div id="ui-result"></div></div>
+      </section>
+
+      <!-- ================= Agent ================= -->
+      <section class="view" id="view-agent">
+        <div class="panel">
+          <h3>探索式 Agent</h3>
+          <p class="hint">给一句自然语言目标，模型自己看页面快照、决定点哪里，最多 8 步。适合「还没有用例、先摸一遍」的场景，慢但零脚本。</p>
+          <div class="grid3">
+            <div>
+              <label class="f">页面地址</label>
+              <input type="text" id="agent-url" value="/demo/shop">
+            </div>
+            <div>
+              <label class="f">最大步数</label>
+              <input type="number" id="agent-steps" value="6" min="3" max="12">
+            </div>
+            <div>
+              <label class="f">操作</label>
+              <button class="btn primary" style="width:100%" id="agent-btn" onclick="runAgent()">开始探索</button>
+            </div>
+          </div>
+          <label class="f">测试目标</label>
+          <textarea id="agent-goal" style="min-height:70px">用 demo/demo123 登录，把机械键盘加入购物车并点击结算，确认出现「下单成功」</textarea>
+          <div class="meta-line" id="agent-meta"></div>
+        </div>
+        <div class="panel" id="agent-result-panel" style="display:none"><div id="agent-result"></div></div>
+      </section>
+
+      <!-- ================= 历史 ================= -->
+      <section class="view" id="view-history">
+        <div class="panel">
+          <div class="row" style="justify-content:space-between">
+            <div><h3>执行趋势</h3><p class="hint">最近 12 次执行的通过率，用来判断回归是否变差、用例是否 flaky。</p></div>
+            <select id="history-kind" style="width:150px" onchange="loadHistory()">
+              <option value="">全部</option><option value="api">接口</option><option value="ui">界面</option>
+            </select>
+          </div>
+          <div id="history-trend"></div>
+        </div>
+        <div class="panel">
+          <h3>执行记录</h3>
+          <div id="history-list"><div class="empty">暂无执行记录</div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ============================== 基础工具 ============================== */
+const $ = id => document.getElementById(id);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg, bad = false) {
+  const el = document.createElement("div");
+  el.className = "toast" + (bad ? " bad" : "");
+  el.textContent = msg;
+  $("toast").appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+async function call(url, opt = {}) {
+  const r = await fetch(url, opt);
+  const ct = r.headers.get("content-type") || "";
+  if (!ct.includes("application/json")) {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r;
+  }
+  const data = await r.json();
+  if (!r.ok) {
+    const e = data.error || {};
+    throw new Error(e.message || `HTTP ${r.status}`);
+  }
+  return data;
+}
+const post = (url, body) => call(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+function busy(btn, on, text) {
+  if (!btn) return;
+  if (on) {
+    btn.dataset.old = btn.innerHTML;
+    btn.innerHTML = `<span class="spin"></span>${text || "处理中…"}`;
+    btn.disabled = true;
+  } else {
+    btn.innerHTML = btn.dataset.old || btn.innerHTML;
+    btn.disabled = false;
+  }
+}
+function stage(prefix, n) {
+  $$(`[id^="st-${prefix}-"]`).forEach((el, i) => {
+    el.classList.toggle("done", i + 1 < n);
+    el.classList.toggle("now", i + 1 === n);
+  });
+}
+
+/* ============================== 状态 ============================== */
+const S = {
+  api: {cases: [], sel: new Set(), run: null, target: "", report: ""},
+  ui: {cases: [], sel: new Set(), run: null, target: "", report: ""},
+  snapshot: null
+};
+
+/* ============================== 视图切换 ============================== */
+const TITLES = {
+  api: ["接口测试", "描述接口 → AI 生成可执行用例 → 真发请求 → 归因报告"],
+  ui: ["界面测试", "页面地址 → AI 生成操作步骤 → Playwright 真跑 → 截图时间轴"],
+  agent: ["Agent 探索", "一句话目标 → 模型边看边点 → 结论与轨迹"],
+  history: ["执行历史", "通过率趋势与历次报告归档"]
+};
+S.pageText = "";
+$$(".nav button").forEach(b => b.onclick = () => switchView(b.dataset.view));
+function switchView(v) {
+  $$(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  $$(".view").forEach(s => s.classList.toggle("active", s.id === "view-" + v));
+  $("page-title").textContent = TITLES[v][0];
+  $("page-sub").textContent = TITLES[v][1];
+  if (v === "history") loadHistory();
+}
+
+async function loadHealth() {
+  try {
+    const h = await call("/api/health");
+    $("model-name").textContent = h.model.model;
+    $("pill-model").innerHTML = `模型 <b>${esc(h.model.model)}</b>`;
+    $("env-line").textContent = h.model.key ? "密钥已配置 · 浏览器 " + (h.browser_channels.filter(Boolean)[0] || "chromium") : "未配置模型密钥";
+  } catch (e) {
+    $("model-name").textContent = "服务未连接";
+    toast("无法连接后端：" + e.message, true);
+  }
+}
+
+/* ============================== 接口：生成 ============================== */
+function fillDemoApi() {
+  $("api-target").value = "POST /api/demo/login\nJSON 参数：username(string，必填)，password(string，必填)\n成功：200 + {code:0,data:{token,username}}\n失败：400 参数缺失 / 401 用户名或密码错误\n\nPOST /api/demo/orders 需要 Authorization: Bearer <token>，JSON {product_id:int, qty:int}，库存不足 409，商品不存在 404\n\nGET /api/demo/products?q=&page=&size=（size 1-50）";
+  $("api-intent").value = "重点覆盖登录鉴权、参数校验、token 传递到下单接口、库存边界";
+  $("api-refs").value = "";
+  $("api-data").value = "username=demo\npassword=demo123\nproduct_id=1";
+  toast("已填入 demo 接口，可直接生成");
+}
+
+function caseRow(c, i, kind) {
+  const a = kind === "api" ? (c.assertions || []) : (c.ui_steps || []);
+  const prio = (c.priority || "P1").toLowerCase();
+  const checked = S[kind].sel.has(i) ? "checked" : "";
+  const method = kind === "api" ? `${c.request?.method || ""} ${c.request?.path || ""}` : (c.ui_steps?.[0]?.url || "");
+  return `<tr class="main" onclick="toggleDetail('${kind}',${i},event)">
+      <td><input type="checkbox" ${checked} onclick="toggleSel('${kind}',${i},event)"></td>
+      <td><span class="prio ${prio}">${esc(c.priority)}</span></td>
+      <td><b>${esc(c.id)}</b><div class="m" style="font-size:11.5px;color:#98a2b3">${esc(method)}</div></td>
+      <td>${esc(c.title)}</td>
+      <td><span class="tag">${esc(c.design_method || c.category)}</span></td>
+      <td style="color:#667085">${esc(c.expected_text).slice(0, 60)}</td>
+      <td style="text-align:right;color:#98a2b3">${a.length} ${kind === "api" ? "断言" : "步"}</td>
+    </tr>
+    <tr class="detail" id="detail-${kind}-${i}" style="display:none"><td colspan="7"><div class="detail-box">
+      <div>
+        <h5>前置条件</h5><div class="kv">${esc(c.preconditions || "无")}</div>
+        <h5 style="margin-top:12px">执行步骤</h5><ul>${(c.manual_steps || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+        <h5 style="margin-top:12px">设计理由</h5><div class="kv">${esc(c.rationale || "—")}</div>
+      </div>
+      <div>
+        <h5>${kind === "api" ? "请求与断言（机器可执行）" : "浏览器步骤（语义定位）"}</h5>
+        ${kind === "api" ? `<pre style="margin:0 0 8px">${esc(JSON.stringify(c.request || {}, null, 1))}</pre>
+          <table class="assert-table">${(c.assertions || []).map(x => `<tr><td><span class="tag gray">${esc(x.type)}</span></td>
+            <td>${esc(x.path || x.name || "")}</td><td>${esc(x.op || "")}</td><td>${esc(x.value ?? x.fields ?? "")}</td></tr>`).join("")}</table>`
+        : `<pre style="margin:0">${esc((c.ui_steps || []).map((s, k) => `${k + 1}. ${s.action} ${s.target || s.url || ""}${s.value ? " = " + s.value : ""}`).join("\n"))}</pre>`}
+      </div>
+    </div></td></tr>`;
+}
+function toggleDetail(kind, i, ev) {
+  if (ev.target.tagName === "INPUT") return;
+  const el = $(`detail-${kind}-${i}`);
+  el.style.display = el.style.display === "none" ? "" : "none";
+}
+function toggleSel(kind, i, ev) {
+  ev.stopPropagation();
+  const set = S[kind].sel;
+  set.has(i) ? set.delete(i) : set.add(i);
+  updateSelMeta(kind);
+}
+function selectAll(kind, on) {
+  S[kind].sel = new Set(on ? S[kind].cases.map((_, i) => i) : []);
+  renderCases(kind);
+  updateSelMeta(kind);
+}
+function updateSelMeta(kind) {
+  const n = S[kind].sel.size;
+  $(`${kind}-sel-meta`).textContent = n ? `已选 ${n} 条` : "未选择（默认执行全部）";
+}
+function renderChecks(kind, checks) {
+  const box = $(`${kind}-checks`);
+  if (!box) return;
+  if (!checks || !checks.length) {
+    box.innerHTML = `<div class="note info" style="margin-top:8px">生成后自检：未发现明显问题（断言/变量/控件均可解析）</div>`;
+    return;
+  }
+  const icon = {error: "⛔", warn: "⚠", info: "ℹ"};
+  box.innerHTML = `<div class="chips" style="margin-top:6px">${checks.slice(0, 6).map(c =>
+    `<span class="chip ${c.level === "error" ? "bad" : c.level === "warn" ? "warn" : ""}" title="${esc(c.case_id)}">
+      ${icon[c.level] || ""} ${esc(c.case_id)} ${esc(c.message)}</span>`).join("")}
+    ${checks.length > 6 ? `<span class="chip">…共 ${checks.length} 条</span>` : ""}</div>`;
+}
+function renderCases(kind) {
+  const st = S[kind];
+  $(`${kind}-case-count`).textContent = st.cases.length + " 条";
+  $(`${kind}-cases`).innerHTML = st.cases.length ? `<table>
+    <thead><tr><th style="width:34px"></th><th style="width:52px">优先级</th><th style="width:120px">编号</th>
+    <th>标题</th><th style="width:110px">方法</th><th style="width:200px">预期</th><th style="width:70px"></th></tr></thead>
+    <tbody>${st.cases.map((c, i) => caseRow(c, i, kind)).join("")}</tbody></table>`
+    : `<div class="empty"><div class="big">${kind === "api" ? "◧" : "▣"}</div>还没有用例</div>`;
+  $(`${kind}-case-actions`).style.display = st.cases.length ? "" : "none";
+  updateSelMeta(kind);
+}
+async function generateAPI() {
+  const target = $("api-target").value.trim();
+  if (!target) return toast("先填接口信息", true);
+  const btn = $("api-gen-btn");
+  busy(btn, true, "生成中…");
+  stage("api", 2);
+  $("api-cases").innerHTML = `<div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:90%"></div><div class="skeleton" style="width:55%"></div>`;
+  $("api-gen-meta").textContent = "调用模型中（通常 20-40s）…";
+  try {
+    const r = await post("/api/generate", {
+      kind: "api", target, intent: $("api-intent").value, count: +$("api-count").value,
+      constraints: $("api-constraints").value, base_url: $("api-base").value, refs: $("api-refs").value,
+      test_data: $("api-data").value
+    });
+    S.api.cases = r.cases || [];
+    S.api.sel = new Set(S.api.cases.map((_, i) => i));
+    S.api.target = target;
+    $("api-design-notes").textContent = r.design_notes || "（模型未返回设计思路）";
+    $("api-gen-meta").textContent = `模型 ${r.meta.model} · ${(r.meta.elapsed_ms / 1000).toFixed(1)}s · 尝试 ${r.meta.attempts} 次 · ${r.warnings.length ? r.warnings.join("；") : "解析正常"}`;
+    renderCases("api");
+    renderChecks("api", r.checks);
+    stage("api", 2);
+    toast(`生成 ${S.api.cases.length} 条用例`);
+  } catch (e) {
+    $("api-cases").innerHTML = `<div class="empty">生成失败：${esc(e.message)}</div>`;
+    toast("生成失败：" + e.message, true);
+  } finally {
+    busy(btn, false);
+  }
+}
+async function saveFeedback(kind) {
+  const box = kind === "api" ? $("api-constraints") : $("ui-refs");
+  try {
+    const r = await post("/api/feedback", {kind, content: box.value});
+    toast("已保存到风格画像");
+    console.log(r.profile);
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ============================== 接口：执行 ============================== */
+function donut(rate, passed, total) {
+  const color = rate >= 90 ? "#059669" : rate >= 60 ? "#d97706" : "#dc2626";
+  return `<div class="donut" style="background:conic-gradient(${color} ${rate}%,#eef1f7 0)">
+    <div style="position:relative;z-index:1;text-align:center"><b>${rate.toFixed(0)}%</b><span>${passed}/${total} 通过</span></div></div>`;
+}
+function chipsOf(run) {
+  const map = {};
+  (run.results || []).forEach(r => {
+    const l = r.attribution?.label || "未归因";
+    map[l] = (map[l] || 0) + 1;
+  });
+  return Object.entries(map).filter(([k]) => k !== "通过").map(([k, v]) => {
+    const cls = k === "疑似缺陷" ? "bad" : (k === "环境问题" || k === "用例问题") ? "warn" : "";
+    return `<span class="chip ${cls}">${esc(k)} · ${v}</span>`;
+  }).join("") || `<span class="chip ok">无失败项</span>`;
+}
+function resultHead(run, kind) {
+  return `<div class="result-head">
+    ${donut(run.pass_rate, run.passed, run.total)}
+    <div>
+      <div class="kpis">
+        <div class="kpi"><i>用例</i><b>${run.total}</b></div>
+        <div class="kpi"><i>通过</i><b style="color:var(--ok)">${run.passed}</b></div>
+        <div class="kpi"><i>失败</i><b style="color:var(--bad)">${run.failed}</b></div>
+        <div class="kpi"><i>${kind === "ui" ? "自愈定位" : "平均响应"}</i><b>${kind === "ui" ? run.heals || 0 : (run.avg_latency_ms || 0) + "ms"}</b></div>
+      </div>
+      <div class="chips">${chipsOf(run)}<span class="chip">总耗时 ${(run.duration_ms / 1000).toFixed(1)}s</span></div>
+    </div></div>`;
+}
+function assertionTable(r) {
+  const rows = (r.assertions || []).map(a => `<tr>
+    <td><span class="tag gray">${esc(a.type)}</span> ${esc(a.desc || "")}</td>
+    <td>${esc(a.expected)}</td><td>${esc(a.actual)}</td>
+    <td class="${a.ok ? "okc" : "badc"}">${a.ok ? "✓" : "✗"}</td></tr>`).join("");
+  return `<table class="assert-table"><thead><tr><th>断言</th><th>期望</th><th>实际</th><th style="width:40px"></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function caseResult(r, kind) {
+  const c = r.case || {};
+  const ok = r.passed;
+  const body = kind === "api"
+    ? `${assertionTable(r)}${r.error ? `<div class="note bad">${esc(r.error)}</div>` : ""}
+       ${r.request_preview ? `<div class="meta-line">请求 <span class="kbd">${esc(r.request_preview)}</span> 状态码 <b>${esc(r.status_code ?? "-")}</b></div>` : ""}
+       ${r.response_head ? `<pre>${esc(r.response_head.slice(0, 300))}</pre>` : ""}`
+    : `<div class="shots">${(r.timeline || []).map(s => `<div class="shot">
+         ${s.shot ? `<img src="${shotURL(s.shot)}" alt="step">` : ""}
+         <div class="cap"><b>${s.ok ? "✓" : "✗"} ${esc(s.i)}. ${esc(s.action)} ${esc(s.target)}</b>
+         <span style="color:#98a2b3">${esc(s.value || "")}</span>
+         ${s.note && !s.ok ? `<div class="badc" style="font-size:11px">${esc(s.note)}</div>` : `<div style="color:#98a2b3;font-size:11px">${esc((s.note || "").slice(0, 60))}</div>`}
+         <div style="color:#98a2b3;font-size:11px">${s.ms}ms</div></div></div>`).join("")}</div>
+       ${r.error ? `<div class="note bad">中断：${esc(r.error)}</div>` : ""}`;
+  return `<details class="case-row" ${ok ? "" : "open"}>
+    <summary><span class="tag ${ok ? "" : "gray"}" style="${ok ? "background:#ecfdf3;color:#027a48" : "background:#fef3f2;color:#b42318"}">${ok ? "PASS" : "FAIL"}</span>
+      <span class="prio ${(c.priority || "P1").toLowerCase()}">${esc(c.priority || "")}</span>
+      <span class="t">${esc(c.id)} ${esc(c.title)}</span>
+      <span class="m">${esc(c.design_method || "")} · ${r.duration_ms ?? r.latency_ms ?? 0}ms</span></summary>
+    <div class="case-body">
+      ${!ok && r.attribution ? `<div class="note ${r.attribution.label === "疑似缺陷" ? "bad" : "warn"}"><b>失败归因 · ${esc(r.attribution.label)}</b>（置信度 ${r.attribution.confidence}）<br>${esc(r.attribution.reason)}</div>` : ""}
+      ${body}
+    </div></details>`;
+}
+function shotURL(p) {
+  // 截图落盘在 v2/data/shots，通过 run 报告接口之外单独暴露：这里用静态路由 /shots
+  return "/shots/" + String(p).replace(/\\/g, "/").split("/data/shots/")[1];
+}
+async function runAPI() {
+  const list = S.api.sel.size ? [...S.api.sel].sort((a, b) => a - b).map(i => S.api.cases[i]) : S.api.cases;
+  if (!list.length) return toast("没有可执行用例", true);
+  const btn = $("api-run-btn");
+  busy(btn, true, "执行中…");
+  stage("api", 3);
+  $("api-result-panel").style.display = "";
+  $("api-result").innerHTML = `<div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:80%"></div>`;
+  try {
+    const r = await post("/api/run", {kind: "api", cases: list, base_url: $("api-base").value, target: $("api-base").value});
+    S.api.run = r.run; S.api.report = r.report_url;
+    $("api-result").innerHTML = resultHead(r.run, "api")
+      + `<div class="actions"><a class="btn primary" href="${r.report_url}" target="_blank">打开 HTML 报告</a>
+         <button class="btn ghost" onclick="copyReport('${r.report_url}')">复制报告链接</button></div>`
+      + (r.run.results || []).map(x => caseResult(x, "api")).join("");
+    stage("api", 4);
+    toast(`执行完成：通过率 ${r.run.pass_rate}%`);
+  } catch (e) {
+    $("api-result").innerHTML = `<div class="note bad">执行失败：${esc(e.message)}</div>`;
+    toast("执行失败：" + e.message, true);
+  } finally { busy(btn, false); }
+}
+function copyReport(url) {
+  navigator.clipboard?.writeText(location.origin + url).then(() => toast("已复制报告链接"), () => toast("复制失败", true));
+}
+
+/* ============================== 界面：生成 / 执行 ============================== */
+function fillDemoUi() {
+  $("ui-url").value = "/demo/shop";
+  $("ui-intent").value = "测试登录流程：正确账号能进商品页，密码错误有提示；搜索商品；加入购物车并结算；空购物车结算提示";
+  $("ui-refs").value = "密码错误提示：用户名或密码错误；下单成功提示包含「下单成功」";
+  toast("已填入 demo 页面");
+}
+async function scanPage() {
+  const url = $("ui-url").value.trim();
+  if (!url) return toast("先填页面地址", true);
+  try {
+    const r = await post("/api/ui/scan", {url});
+    S.snapshot = r.elements;
+    S.pageText = r.page_text || "";
+    $("ui-scan-result").innerHTML = `<div class="note info">扫描到 <b>${r.count}</b> 个可交互元素：`
+      + r.elements.slice(0, 12).map(e => `<span class="chip">${esc(e.name || e.tag)}</span>`).join("") + `</div>`;
+    toast(`扫描到 ${r.count} 个元素`);
+  } catch (e) { toast("扫描失败：" + e.message, true); }
+}
+async function generateUI() {
+  const url = $("ui-url").value.trim();
+  if (!url) return toast("先填页面地址", true);
+  const btn = $("ui-gen-btn");
+  busy(btn, true, "扫描 + 生成中…");
+  stage("ui", 2);
+  $("ui-cases").innerHTML = `<div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:60%"></div>`;
+  try {
+    const r = await post("/api/generate", {
+      kind: "ui", target: url, intent: $("ui-intent").value, count: +$("ui-count").value,
+      refs: $("ui-refs").value, snapshot: S.snapshot, page_text: S.pageText || "",
+      test_data: $("ui-data").value
+    });
+    S.ui.cases = r.cases || [];
+    S.ui.sel = new Set(S.ui.cases.map((_, i) => i));
+    S.ui.target = url;
+    $("ui-design-notes").textContent = r.design_notes || "";
+    $("ui-gen-meta").textContent = `模型 ${r.meta.model} · ${(r.meta.elapsed_ms / 1000).toFixed(1)}s`;
+    renderCases("ui");
+    renderChecks("ui", r.checks);
+    toast(`生成 ${S.ui.cases.length} 条界面用例`);
+  } catch (e) {
+    $("ui-cases").innerHTML = `<div class="empty">生成失败：${esc(e.message)}</div>`;
+    toast("生成失败：" + e.message, true);
+  } finally { busy(btn, false); }
+}
+async function runUI() {
+  const list = S.ui.sel.size ? [...S.ui.sel].sort((a, b) => a - b).map(i => S.ui.cases[i]) : S.ui.cases;
+  if (!list.length) return toast("没有可执行用例", true);
+  const btn = $("ui-run-btn");
+  busy(btn, true, "浏览器执行中…");
+  stage("ui", 3);
+  $("ui-result-panel").style.display = "";
+  $("ui-result").innerHTML = `<div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:50%"></div>`;
+  try {
+    const r = await post("/api/run", {kind: "ui", cases: list, base_url: $("ui-url").value, target: $("ui-url").value});
+    $("ui-result").innerHTML = resultHead(r.run, "ui")
+      + `<div class="actions"><a class="btn primary" href="${r.report_url}" target="_blank">打开截图报告</a>
+         <button class="btn ghost" onclick="copyReport('${r.report_url}')">复制链接</button></div>`
+      + (r.run.results || []).map(x => caseResult(x, "ui")).join("");
+    stage("ui", 4);
+    toast(`浏览器执行完成：通过率 ${r.run.pass_rate}%`);
+  } catch (e) {
+    $("ui-result").innerHTML = `<div class="note bad">执行失败：${esc(e.message)}</div>`;
+    toast("执行失败：" + e.message, true);
+  } finally { busy(btn, false); }
+}
+
+/* ============================== Agent ============================== */
+async function runAgent() {
+  const url = $("agent-url").value.trim(), goal = $("agent-goal").value.trim();
+  if (!url || !goal) return toast("需要页面地址和目标", true);
+  const btn = $("agent-btn");
+  busy(btn, true, "探索中…");
+  $("agent-result-panel").style.display = "";
+  $("agent-result").innerHTML = `<div class="skeleton" style="width:60%"></div><div class="skeleton" style="width:80%"></div>`;
+  try {
+    const r = await post("/api/ui/agent", {url, goal, max_steps: +$("agent-steps").value});
+    const badge = r.passed ? `<span class="tag" style="background:#ecfdf3;color:#027a48">达成</span>`
+                           : `<span class="tag" style="background:#fef3f2;color:#b42318">未达成</span>`;
+    $("agent-result").innerHTML = `
+      <div class="row" style="justify-content:space-between">
+        <div><h3>${badge} 探索结论</h3><p class="hint">${esc(r.summary)}</p></div>
+        <a class="btn primary" href="${r.report_url}" target="_blank">打开轨迹报告</a>
+      </div>
+      <div class="meta-line">用了 ${r.steps_used} 步 · ${(r.duration_ms / 1000).toFixed(1)}s · 模型每步只看「元素快照」，不看像素</div>
+      <div class="shots">${(r.trace || []).map(t => `<div class="shot">
+        ${t.shot ? `<img src="${shotURL(t.shot)}">` : ""}
+        <div class="cap"><b>${t.ok ? "✓" : "✗"} 第 ${t.step} 步 · ${esc(t.action)} ${esc(t.target || "")}</b>
+        <div style="color:#98a2b3;font-size:11px">${esc(t.note || "")}</div></div></div>`).join("")}</div>`;
+    toast(r.passed ? "目标达成" : "未达成，看轨迹报告", !r.passed);
+  } catch (e) {
+    $("agent-result").innerHTML = `<div class="note bad">探索失败：${esc(e.message)}</div>`;
+    toast("探索失败：" + e.message, true);
+  } finally { busy(btn, false); }
+}
+
+/* ============================== 导出 / 历史 ============================== */
+async function exportCases(kind, fmt) {
+  const list = S[kind].sel.size ? [...S[kind].sel].sort((a, b) => a - b).map(i => S[kind].cases[i]) : S[kind].cases;
+  if (!list.length) return toast("没有用例", true);
+  const r = await fetch("/api/export", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({format: fmt, cases: list, base_url: $("api-base").value,
+      title: kind === "api" ? "接口测试用例" : "界面测试用例"})});
+  if (!r.ok) return toast("导出失败", true);
+  const blob = await r.blob();
+  const name = r.headers.get("content-disposition")?.match(/filename="(.+?)"/)?.[1] || `casepilot.${fmt}`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fmt === "xlsx" ? name : `${kind}-cases.${fmt === "md" ? "md" : "py"}`;
+  a.click();
+  toast("已导出");
+}
+async function loadHistory() {
+  const kind = $("history-kind").value;
+  try {
+    const st = await call(`/api/stats${kind ? "?kind=" + kind : ""}`);
+    $("history-trend").innerHTML = st.series.length
+      ? `<div class="trend">${st.series.map(s => `<div class="bar" style="height:${Math.max(6, s.rate)}%" title="${esc(s.label)}">
+           <span>${s.rate.toFixed(0)}%</span><em>${esc(s.label.split(" ")[1] || s.label)}</em></div>`).join("")}</div>
+         <div class="meta-line" style="margin-top:26px"><span>共 ${st.runs} 次执行</span><span>平均通过率 ${st.avg_rate}%</span></div>`
+      : `<div class="empty">还没有执行记录，先去跑一次用例</div>`;
+    const runs = await call(`/api/runs?limit=20${kind ? "&kind=" + kind : ""}`);
+    $("history-list").innerHTML = runs.length ? `<table>
+      <thead><tr><th>时间</th><th>类型</th><th>对象</th><th>用例</th><th>通过率</th><th>耗时</th><th>报告</th></tr></thead>
+      <tbody>${runs.map(r => `<tr><td>${new Date(r.created_at * 1000).toLocaleString("zh-CN")}</td>
+        <td><span class="tag">${r.kind === "ui" ? "界面" : "接口"}</span></td>
+        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.target)}</td>
+        <td>${r.passed}/${r.total}</td><td class="${r.pass_rate >= 90 ? "okc" : "badc"}">${r.pass_rate}%</td>
+        <td>${(r.duration_ms / 1000).toFixed(1)}s</td>
+        <td>${r.report ? `<a href="/reports/${esc(r.report)}" target="_blank">查看</a>` : "-"}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="empty">暂无执行记录</div>`;
+  } catch (e) { toast("加载历史失败：" + e.message, true); }
+}
+
+/* ============================== 初始化 ============================== */
+loadHealth();
+$("api-file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    const r = await call("/api/upload_refs", {method: "POST", body: fd});
+    $("api-refs").value = (($("api-refs").value || "") + "\n" + r.text).trim();
+    toast(`已载入 ${r.filename}（${r.chars} 字）`);
+  } catch (err) { toast(err.message, true); }
+};
+</script>
+</body>
+</html>
+
+
+
+
