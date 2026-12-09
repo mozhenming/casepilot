@@ -21,7 +21,85 @@ def _conn() -> sqlite3.Connection:
         pass_rate REAL, duration_ms INT, report TEXT, meta TEXT, created_at REAL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS feedback (
         id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, content TEXT, created_at REAL)""")
+    # 用例资产表：v1 历史用例迁移进来的落点（legacy=1 表示来自旧版、无机读字段）
+    c.execute("""CREATE TABLE IF NOT EXISTS cases (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        legacy_id INTEGER UNIQUE,
+        kind TEXT DEFAULT 'api',
+        api_info TEXT, title TEXT, category TEXT, priority TEXT,
+        steps TEXT, expected TEXT, assertion TEXT, rationale TEXT,
+        legacy INT DEFAULT 0, created_at REAL)""")
     return c
+
+
+def upsert_legacy_case(item: dict) -> bool:
+    """按 legacy_id 幂等导入旧用例；返回是否新插入（不是更新）。"""
+    c = _conn()
+    exists = c.execute("SELECT 1 FROM cases WHERE legacy_id=?", (item["legacy_id"],)).fetchone() is not None
+    c.execute(
+        """INSERT INTO cases (legacy_id,kind,api_info,title,category,priority,steps,expected,assertion,rationale,legacy,created_at)
+           VALUES (?,?,?,?,?,?,?,?,?,?,1,?)
+           ON CONFLICT(legacy_id) DO UPDATE SET
+             api_info=excluded.api_info, title=excluded.title, category=excluded.category,
+             priority=excluded.priority, steps=excluded.steps, expected=excluded.expected,
+             assertion=excluded.assertion, rationale=excluded.rationale""",
+        (item["legacy_id"], item.get("kind", "api"), item.get("api_info", ""), item.get("title", ""),
+         item.get("category", ""), item.get("priority", ""), item.get("steps", ""), item.get("expected", ""),
+         item.get("assertion", ""), item.get("rationale", ""), item.get("created_at") or time.time()))
+    c.commit()
+    c.close()
+    return not exists
+
+
+def count_cases(legacy: bool | None = None) -> int:
+    c = _conn()
+    if legacy is None:
+        n = c.execute("SELECT count(*) FROM cases").fetchone()[0]
+    else:
+        n = c.execute("SELECT count(*) FROM cases WHERE legacy=?", (1 if legacy else 0,)).fetchone()[0]
+    c.close()
+    return n
+
+
+def list_cases(limit: int = 50, legacy: bool | None = None) -> list[dict]:
+    c = _conn()
+    sql = ("SELECT id,legacy_id,kind,api_info,title,category,priority,steps,expected,assertion,rationale,legacy,created_at FROM cases")
+    args: tuple = ()
+    if legacy is not None:
+        sql += " WHERE legacy=?"
+        args = (1 if legacy else 0,)
+    rows = c.execute(sql + " ORDER BY id DESC LIMIT ?", args + (limit,)).fetchall()
+    c.close()
+    keys = ["id", "legacy_id", "kind", "api_info", "title", "category", "priority",
+            "steps", "expected", "assertion", "rationale", "legacy", "created_at"]
+    return [dict(zip(keys, r)) for r in rows]
+
+
+def style_hint(normal_n: int = 8) -> dict:
+    """风格 few-shot：优先正常样本，不足用 legacy 补齐并标注（风格≠可执行）。"""
+    normal = [x for x in list_cases(normal_n, legacy=False) if not x["legacy"]]
+    need = max(0, normal_n - len(normal))
+    legacy = list_cases(need, legacy=True) if need else []
+    lines = []
+    for x in normal:
+        lines.append(f"- [{x['category']}/{x['priority']}] {x['title']}")
+    for x in legacy:
+        lines.append(f"- [legacy][{x['category']}/{x['priority']}] {x['title']}")
+    text = ""
+    if lines:
+        text = "历史用例风格样本（命名与分类偏好，[legacy] 为旧版本用例，仅参考措辞不参考结构）：\n" + "\n".join(lines)
+    return {"text": text, "normal": len(normal), "legacy": len(legacy)}
+
+
+def extend_text(ids: list[int]) -> str:
+    """历史续写：取指定用例作为续写上下文（新老用例都支持）。"""
+    if not ids:
+        return ""
+    c = _conn()
+    ph = ",".join("?" * len(ids))
+    rows = c.execute(f"SELECT title,category,steps,expected FROM cases WHERE id IN ({ph})", ids).fetchall()
+    c.close()
+    return "\n".join(f"- [{r[1]}] {r[0]} | {r[2]} → {r[3]}" for r in rows)
 
 
 def save_run(kind: str, target: str, run: dict, report: str = "", meta: dict | None = None) -> int:
@@ -92,4 +170,8 @@ def style_profile(kind: str) -> str:
     c2.close()
     if fb:
         parts.append("人工反馈约束：" + "；".join(fb))
+    if kind == "api":
+        hint = style_hint(8)
+        if hint["text"]:
+            parts.append(hint["text"])
     return "\n".join(parts)

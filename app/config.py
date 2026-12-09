@@ -2,8 +2,8 @@
 import os
 import pathlib
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent          # v2/
-REPO = ROOT.parent                                             # 仓库根（复用同一份 .env.local）
+ROOT = pathlib.Path(__file__).resolve().parent.parent          # 仓库根
+REPO = ROOT
 
 
 def _load_env() -> None:
@@ -40,5 +40,5 @@ HEADLESS = os.getenv("CP_HEADLESS", "1") not in ("0", "false", "False")
 VIEWPORT = {"width": 1440, "height": 900}
 
 DEFAULT_ENV = {
-    "base_url": "http://127.0.0.1:8610",
+    "base_url": "http://127.0.0.1:8600",
 }

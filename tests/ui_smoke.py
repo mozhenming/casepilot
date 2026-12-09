@@ -47,8 +47,9 @@ CASES = [
 ]
 
 if __name__ == "__main__":
-    run = ui_runner.run_suite(CASES, "http://127.0.0.1:8610")
+    run = ui_runner.run_suite(CASES, "http://127.0.0.1:8600")
     print(f"通过 {run['passed']}/{run['total']} · 自愈 {run['heals']} 次 · {run['duration_ms']}ms")
     for r in run["results"]:
         print(" ", r["case"]["id"], "PASS" if r["passed"] else "FAIL", r.get("error", ""))
     sys.exit(0 if run["passed"] == run["total"] else 1)
+

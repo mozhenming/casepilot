@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>CasePilot · AI 接口测试工具</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f5f7fb; color: #222; }
+  header { background: #1e3a8a; color: #fff; padding: 14px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { max-width: 1100px; margin: 20px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .full { grid-column: 1 / -1; }
+  textarea, input, select { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccd; border-radius: 6px; font-size: 13px; }
+  textarea { min-height: 90px; font-family: inherit; }
+  button { background: #2563eb; color: #fff; border: 0; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-size: 14px; margin: 4px 4px 4px 0; }
+  button.green { background: #16a34a; } button.gray { background: #64748b; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { border: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; }
+  .pass { color: #16a34a; font-weight: 600; } .fail { color: #dc2626; font-weight: 600; }
+  .tag { display: inline-block; background: #e0e7ff; color: #3730a3; border-radius: 4px; padding: 1px 6px; font-size: 11px; margin: 1px; }
+  #status { font-size: 12px; color: #64748b; margin-top: 6px; white-space: pre-wrap; }
+  .notes { background: #fefce8; border-left: 4px solid #eab308; padding: 10px 12px; font-size: 13px; border-radius: 4px; margin: 8px 0; }
+  h3 { margin-top: 4px; font-size: 15px; }
+</style>
+</head>
+<body>
+<header><h1>⚡ CasePilot · AI 接口测试工具 <small style="font-size:12px;opacity:.8">生成用例 → 执行 → 报告</small></h1></header>
+<main>
+  <div class="card">
+    <h3>① 接口信息</h3>
+    <textarea id="api_info" placeholder="例：POST https://httpbin.org/post，JSON 参数 name(string,必填), age(int,选填)"></textarea>
+    <h3>参考资料（可选，上传或粘贴需求/接口文档）</h3>
+    <textarea id="refs" placeholder="粘贴需求文档片段…（VKB 知识库导出的文档可以喂进来）"></textarea>
+    <input type="file" id="ref_file" accept=".txt,.md" style="margin:6px 0">
+    <div>
+      <label>用例数 <input type="number" id="case_count" value="8" min="3" max="20" style="width:70px"></label>
+    </div>
+    <button onclick="generate()">🤖 生成用例</button>
+    <button class="gray" onclick="generate(true)">续写历史用例</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="card">
+    <h3>② 执行 & 自检</h3>
+    <input id="base_url" placeholder="base_url（可选，相对路径时拼接）">
+    <button class="green" onclick="runSuite()">▶ 批量执行</button>
+    <button onclick="checkSuite()">🔍 用例自检</button>
+    <button class="gray" onclick="exportXlsx()">📥 导出 Excel</button>
+    <button class="gray" onclick="loadHistory()">🕘 历史用例</button>
+    <div id="check_result"></div>
+    <div id="report"></div>
+  </div>
+
+  <div class="card full">
+    <h3>③ 用例集 <span id="design_notes_btn"></span></h3>
+    <div id="design_notes"></div>
+    <div id="cases"></div>
+  </div>
+</main>
+<script>
+let CASES = [], REF_TEXT = "";
+const $ = id => document.getElementById(id);
+const status = t => $("status").innerText = t;
+
+document.getElementById("ref_file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  const r = await fetch("/api/upload_refs", {method: "POST", body: fd}).then(r => r.json());
+  REF_TEXT = r.text; $("refs").value = REF_TEXT;
+  status(`已加载参考文件：${r.filename}（${r.text.length} 字）`);
+};
+
+async function generate(extend) {
+  const info = $("api_info").value.trim();
+  if (!info) return status("先填接口信息");
+  status("生成中…（约 20-40 秒）");
+  const body = {api_info: info, refs: $("refs").value, case_count: +$("case_count").value};
+  if (extend) body.extend_ids = CASES.map(c => c._id).filter(Boolean).slice(0, 10);
+  const r = await fetch("/api/generate", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}).then(r => r.json());
+  if (r.error) return status("出错：" + r.error);
+  CASES = r.cases || [];
+  $("design_notes").innerHTML = `<div class="notes"><b>✏️ 编写思路：</b>${r.design_notes || "—"}</div>`;
+  renderCases();
+  status(`生成完成：${CASES.length} 条用例（已存历史库）`);
+}
+
+function renderCases() {
+  $("cases").innerHTML = `<table><tr><th>ID</th><th>标题</th><th>类别</th><th>P</th><th>步骤</th><th>期望</th><th>断言</th><th>设计思路</th></tr>` +
+    CASES.map((c, i) => `<tr>
+      <td>${c.id || "TC" + (i+1)}</td><td>${c.title || ""}</td>
+      <td><span class="tag">${c.category || ""}</span></td><td>${c.priority || ""}</td>
+      <td>${c.steps || ""}</td><td>${c.expected || ""}</td>
+      <td>${(c.assertion||{}).type || ""}: ${(c.assertion||{}).expected || ""}</td>
+      <td style="color:#92400e">${c.rationale || ""}</td></tr>`).join("") + "</table>";
+}
+
+async function runSuite() {
+  if (!CASES.length) return status("先生成用例");
+  status("执行中…");
+  const r = await fetch("/api/run", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({cases: CASES, base_url: $("base_url").value})}).then(r => r.json());
+  $("report").innerHTML = `<div class="notes"><b>📊 报告：</b>通过 <span class="pass">${r.passed}</span> / 失败 <span class="fail">${r.failed}</span> / 共 ${r.total}，通过率 <b>${r.pass_rate}%</b></div>`;
+  status("执行完成");
+}
+
+async function checkSuite() {
+  if (!CASES.length) return status("先生成用例");
+  const r = await fetch("/api/check", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({cases: CASES})}).then(r => r.json());
+  $("check_result").innerHTML = `<div class="notes"><b>🔍 自检 ${r.score} 分</b>｜覆盖：${Object.entries(r.coverage).map(([k,v]) => k+":"+v).join("，")}<br>
+    问题：${r.issues.join("；")}<br>建议：${r.suggestions.join("；")}</div>`;
+}
+
+async function exportXlsx() {
+  if (!CASES.length) return status("先生成用例");
+  const r = await fetch("/api/export", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({cases: CASES, api_info: $("api_info").value})});
+  const blob = await r.blob();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "casepilot_cases.xlsx"; a.click();
+  status("Excel 已导出");
+}
+
+async function loadHistory() {
+  const list = await fetch("/api/history").then(r => r.json());
+  if (!list.length) return status("历史库为空");
+  CASES = list.map(c => ({...c, assertion: typeof c.assertion === "string" ? JSON.parse(c.assertion) : c.assertion}));
+  renderCases();
+  status(`已加载 ${list.length} 条历史用例（可点「续写」接着编写）`);
+}
+</script>
+</body>
+</html>

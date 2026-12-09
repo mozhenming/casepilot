@@ -21,7 +21,7 @@ import time
 
 import requests
 
-BASE_URL = "http://127.0.0.1:8610"   # ← 按被测环境修改
+BASE_URL = "http://127.0.0.1:8600"   # ← 按被测环境修改
 TIMEOUT = 15
 CTX = {}          # 用例间变量：如登录接口提取的 token
 
@@ -120,7 +120,7 @@ def to_pytest(cases: list) -> str:
     return "\n".join(out) + "\n"
 
 
-def to_playwright(cases: list, base_url: str = "http://127.0.0.1:8610") -> str:
+def to_playwright(cases: list, base_url: str = "http://127.0.0.1:8600") -> str:
     head = f'''"""CasePilot 导出的 Playwright 脚本骨架（python this_file.py）
 依赖：pip install playwright && playwright install chromium
 说明：选择器是 AI 按语义生成的首选写法，首次运行请对照页面微调；
@@ -182,3 +182,4 @@ if __name__ == "__main__":
     main()
 '''
     return head + "\n".join(body) + tail
+

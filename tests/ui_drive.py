@@ -11,7 +11,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch(channel="msedge")
         pg = b.new_context(viewport={"width": 1440, "height": 1100}, locale="zh-CN").new_page()
-        pg.goto("http://127.0.0.1:8610/", wait_until="networkidle")
+        pg.goto("http://127.0.0.1:8600/", wait_until="networkidle")
         pg.click("text=填入示例")
         pg.wait_for_timeout(300)
         pg.click("#api-gen-btn")
@@ -35,3 +35,4 @@ if __name__ == "__main__":
     except Exception as e:
         print("DRIVE FAILED:", e)
         sys.exit(1)
+

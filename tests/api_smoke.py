@@ -6,7 +6,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 from app import api_runner  # noqa: E402
 
-BASE = "http://127.0.0.1:8610"
+BASE = "http://127.0.0.1:8600"
 CASES = [
     {
         "id": "API-001", "kind": "api", "title": "正确账号登录返回 token", "priority": "P0",
@@ -77,3 +77,4 @@ if __name__ == "__main__":
             if not a["ok"]:
                 print("     ✗", a["desc"], "期望", a["expected"], "实际", a["actual"])
     sys.exit(0 if run["passed"] == run["total"] else 1)
+

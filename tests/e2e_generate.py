@@ -6,7 +6,7 @@ import time
 
 import httpx
 
-BASE = "http://127.0.0.1:8610"
+BASE = "http://127.0.0.1:8600"
 OUT = pathlib.Path(__file__).resolve().parent.parent / "data" / "e2e"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -94,5 +94,6 @@ if __name__ == "__main__":
     except Exception as e:
         print("E2E FAILED:", e)
         sys.exit(1)
+
 
 
