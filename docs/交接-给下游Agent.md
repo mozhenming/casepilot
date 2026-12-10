@@ -5,7 +5,7 @@
 > **文档口径**：只写发生过的事实。每个结论后面都有「怎么验的」。没有做的、做不了的、挂账的，全部单列（第 12 节），不美化。
 >
 > **生成时间**：2026-12-10 06:10（本地 Windows，UTC+8）
-> **对应代码状态**：`c5674d1`（分支 `feat/product-complete`，tag `pre-product-complete`）
+> **对应代码状态**：`4eacf80`（复检轮），分支 `feat/product-complete`，tag `pre-product-complete`
 
 ---
 
@@ -14,12 +14,12 @@
 | 项 | 值 |
 |---|---|
 | 仓库 | `D:\code work\gitcode\casepilot` |
-| 分支 / 关键提交 | `feat/product-complete`；`f0ab887`（冻结改造前）→ `62f789a`（收编 v2 为根）→ `c5674d1`（完全体收口） |
+| 分支 / 关键提交 | `feat/product-complete`；`f0ab887`（冻结改造前）→ `62f789a`（收编 v2 为根）→ `c5674d1`（完全体收口）→ `6e748be`（QA 轮）→ `4eacf80`（复检轮） |
 | 项目是什么 | AI 测试用例平台：接口 + 界面双引擎、浏览器代理、分层断言、流量固化、单文件报告、回归流水线 |
 | 后端 | Python 3.12.10（`D:/code work/python/venv/Scripts/python.exe`）+ FastAPI + uvicorn + httpx + Playwright 1.45.1 + openpyxl + SQLite |
 | 前端 | 原生单页（零构建、零依赖）：`static/index.html`（1017 行）+ `tokens.css` + `app.css` + `icons.js` |
 | 启动 | `cd "D:\code work\gitcode\casepilot"` 然后 `python -m uvicorn app.main:app --host 127.0.0.1 --port 8600`（**无 --reload**） |
-| 当前跑着的实例 | 8600（PID 3000，2026-12-10 06:00 启动，代码为 `c5674d1`） |
+| 当前跑着的实例 | 8600（2026-12-10 08:04 重启，代码为 `4eacf80`） |
 | 模型 | MiMo `mimo-v2.6-flash`（openai 兼容），密钥只在 `.env.local` |
 | 金标基线（锁定） | 生成 **20/20（100%）**、结构满分题 **18/20（90%）**、结构分合计 **78/80（97.5%）**、judge 解析 100%、要点命中 **93.8%**、单题均 111s、总墙钟 39 分钟 → `tests/eval/baseline.json` |
 | 回归 | `python scripts/run_all.py --base http://127.0.0.1:8600` 六项，20 秒内，当前 **6/6 全绿** |
@@ -715,5 +715,6 @@ git -C "D:\code work\gitcode\casepilot" log --oneline -3
 **覆盖**：项目定位、代码地图（60+ 个源码文件、行数、职责）、33 条 API、20 个错误码、3 张表、12 项环境变量、12 条验证命令、5 条验收口径、18 个坑、12 项挂账、7 个下一步方向、指挥规范。
 
 **没覆盖（故意的）**：密钥值、用户的个人信息与求职细节、聊天过程中的争论与反复（结论已进文档）、v1 的完整代码细节（在 `legacy/v1/`，需要就看，不要维护）。
+
 
 
