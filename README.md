@@ -27,6 +27,8 @@
 
 ## 2. 快速开始
 
+**一键启动：双击 `启动CasePilot.bat`**（自动起服务 + 开浏览器；停止双击 `停止CasePilot.bat`）。命令行方式：
+
 ```powershell
 cd "D:\code work\gitcode\casepilot"
 D:/code work/python/venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8600
