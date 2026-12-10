@@ -1,0 +1,116 @@
+/* CasePilot 设计变量（唯一色值来源）
+ * 规则：任何组件不得写死 hex / rgb；只允许用这里的变量或 color-mix 派生。
+ * 基调：浅色中性 + 单一强调色（Apple 式克制），层级靠字号/留白/明度差，不靠色块。
+ */
+:root {
+  /* ---- 底色与容器 ---- */
+  --bg: #fbfbfd;
+  --surface: #ffffff;
+  --surface-2: #f5f5f7;
+  --surface-3: #ededf0;
+  --line: rgba(0, 0, 0, 0.08);
+  --line-strong: rgba(0, 0, 0, 0.14);
+  --overlay: rgba(0, 0, 0, 0.32);
+
+  /* ---- 文字 ---- */
+  --text: #1d1d1f;
+  --text-2: #6e6e73;
+  --text-3: #86868b;
+  --text-invert: #ffffff;
+
+  /* ---- 强调与语义 ---- */
+  --accent: #0071e3;
+  --accent-press: #0059b3;
+  --accent-soft: rgba(0, 113, 227, 0.08);
+  --accent-ring: rgba(0, 113, 227, 0.35);
+
+  --ok: #1d7a44;
+  --ok-soft: rgba(29, 122, 68, 0.10);
+  --warn: #a05a00;
+  --warn-soft: rgba(255, 149, 0, 0.12);
+  --danger: #c1121f;
+  --danger-soft: rgba(193, 18, 31, 0.09);
+  --neutral: #8e8e93;
+  --neutral-soft: rgba(142, 142, 147, 0.12);
+
+  /* ---- 归因色带（签名件 2）：色 + 图案双编码，别只靠颜色 ---- */
+  --attr-env: #8e8e93;
+  --attr-case: #ff9f0a;
+  --attr-bug: #d70015;
+  --attr-unknown: #c7c7cc;
+
+  /* ---- 字体 ---- */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Consolas, monospace;
+
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-17: 17px;
+  --fs-22: 22px;
+  --fs-28: 28px;
+  --fs-40: 40px;
+
+  --lh-tight: 1.25;
+  --lh-normal: 1.5;
+  --tracking-tight: -0.01em;
+  --tracking-wide: 0.02em;
+
+  /* ---- 间距节奏（4 的倍数） ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* ---- 圆角与阴影 ---- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-pill: 999px;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-2: 0 8px 30px rgba(0, 0, 0, 0.06);
+  --shadow-3: 0 18px 48px rgba(0, 0, 0, 0.10);
+
+  /* ---- 动效 ---- */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 240ms;
+  --dur-ring: 800ms;
+
+  /* ---- 布局 ---- */
+  --rail-w: 208px;
+  --topbar-h: 56px;
+  --row-h: 44px;
+  --content-max: 1280px;
+
+  /* ---- z-index 分层 ---- */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dropdown: 20;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-live: 70;
+}
+
+/* 深色主题留了钩子但默认不启用（本轮范围：全浅色） */
+:root[data-theme="dark"] {
+  --bg: #0b0b0d;
+  --surface: #16161a;
+  --surface-2: #1c1c21;
+  --surface-3: #26262c;
+  --line: rgba(255, 255, 255, 0.10);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #f5f5f7;
+  --text-2: #a1a1a6;
+  --text-3: #86868b;
+}

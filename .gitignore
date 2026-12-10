@@ -1,0 +1,25 @@
+# 密钥（绝不进 git）
+.env.local
+.env
+
+# 本地数据库（历史数据靠迁移脚本，不靠二进制入库）
+casepilot.db
+legacy/**/*.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 运行产物：截图 / 报告 / 会话录像 / 日志
+data/
+runs/
+*.log
+server.out.log
+server.err.log
+drive.*.log
+
+# 演示素材：录屏不入库，仓库只留指针
+*.mp4
+legacy/素材/

@@ -1,0 +1,89 @@
+{
+  "summary": {
+    "at": "2026-12-10 08:31:11",
+    "base": "http://127.0.0.1:8600",
+    "total": 2,
+    "generated_ok": 2,
+    "generate_rate": 100.0,
+    "struct_full": 2,
+    "struct_score_sum": 8,
+    "struct_rate": 100.0,
+    "judge_samples": 2,
+    "judge_parse_rate": 100.0,
+    "judge_points_hit": 87.5,
+    "avg_elapsed_ms": 157198,
+    "wall_ms": 323036,
+    "by_category": {
+      "CRUD": {
+        "n": 2,
+        "ok": 2,
+        "struct_avg": 4.0,
+        "judge_avg": 3.5
+      },
+      "边界": {
+        "n": 0,
+        "ok": 0,
+        "struct_avg": 0,
+        "judge_avg": 0
+      },
+      "流程": {
+        "n": 0,
+        "ok": 0,
+        "struct_avg": 0,
+        "judge_avg": 0
+      },
+      "安全": {
+        "n": 0,
+        "ok": 0,
+        "struct_avg": 0,
+        "judge_avg": 0
+      },
+      "契约": {
+        "n": 0,
+        "ok": 0,
+        "struct_avg": 0,
+        "judge_avg": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "no": 1,
+      "category": "CRUD",
+      "api": "POST /api/users/register，参数 username(3-20位字母数字,必填), password(6-18位,必填), email(选填) 注册用户",
+      "ok": true,
+      "elapsed_ms": 72220,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 4,
+      "judge_ok": true
+    },
+    {
+      "no": 2,
+      "category": "CRUD",
+      "api": "GET /api/products?page=1&size=20&sort=price 商品列表分页查询，page>=1, size 1-100",
+      "ok": true,
+      "elapsed_ms": 242177,
+      "error": "",
+      "cases": 8,
+      "struct": 4,
+      "struct_items": {
+        "有设计思路": true,
+        "用例数>=5": true,
+        "断言具体": true,
+        "rationale完整": true
+      },
+      "truncated": false,
+      "judge": 3,
+      "judge_ok": true
+    }
+  ]
+}

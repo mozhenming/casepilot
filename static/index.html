@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CasePilot · AI 测试用例平台</title>
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/icons.js"></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="mark"></span>
+      <div><b>CasePilot</b><small>AI TESTING PLATFORM</small></div>
+    </div>
+    <nav class="nav" aria-label="主导航">
+      <button class="active" data-view="api" aria-label="接口测试"><span class="ico" data-icon="api" aria-hidden="true"></span> 接口测试</button>
+      <button data-view="ui" aria-label="界面测试"><span class="ico" data-icon="ui" aria-hidden="true"></span> 界面测试</button>
+      <button data-view="agent" aria-label="浏览器代理"><span class="ico" data-icon="agent" aria-hidden="true"></span> 浏览器代理</button>
+      <button data-view="history" aria-label="执行历史"><span class="ico" data-icon="history" aria-hidden="true"></span> 执行历史</button>
+    </nav>
+    <div class="side-foot">
+      <div><span class="dot"></span><b id="model-name">正在连接…</b></div>
+      <div id="env-line">接口与浏览器双引擎</div>
+      <div style="margin-top:6px">一份用例 → 用例文档 / 自动化脚本 / 浏览器执行</div>
+      <button class="linkbtn" id="drawer-open" style="margin-top:6px">设计思路与路线图</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div style="display:flex;align-items:baseline">
+        <h1 id="page-title">接口测试</h1>
+        <span class="sub" id="page-sub">描述接口 → 生成可执行用例 → 真发请求 → 归因报告</span>
+      </div>
+      <div class="row">
+        <span class="tag gray" id="pill-model">模型 —</span>
+        <button class="btn ghost sm" onclick="openSettings()" aria-label="模型与密钥设置"><span class="ico" data-icon="settings"></span>模型设置</button>
+        <button class="btn ghost sm" onclick="loadHealth()" aria-label="刷新服务状态"><span class="ico" data-icon="refresh"></span>刷新状态</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="teach" id="teach">
+        <b>三步</b><span class="sep">·</span>填被测对象（或点「填入示例」）
+        <span class="sep">·</span>生成用例并抽查设计理由
+        <span class="sep">·</span>执行出报告，失败看归因
+        <button class="btn text sm x" onclick="closeTeach()">知道了</button>
+      </div>
+
+      <!-- ================= 接口测试 ================= -->
+      <section class="view active" id="view-api">
+        <div class="steps">
+          <div class="step now" id="st-api-1"><i>1</i> 描述接口</div><div class="bar"></div>
+          <div class="step" id="st-api-2"><i>2</i> 生成用例</div><div class="bar"></div>
+          <div class="step" id="st-api-3"><i>3</i> 批量执行</div><div class="bar"></div>
+          <div class="step" id="st-api-4"><i>4</i> 报告</div>
+        </div>
+
+        <div class="panel" id="api-form-panel">
+          <h3>被测对象</h3>
+          <p class="hint">支持 URL、cURL、OpenAPI 片段或纯文字描述；自带 demo 接口可直接点「填入示例」。</p>
+          <textarea id="api-target" placeholder="例：POST /api/demo/login  JSON {username:string 必填, password:string 必填}，成功 200 + data.token，失败 401"></textarea>
+          <div class="note info" id="api-split-hint" hidden>料偏长或接口偏多，建议按业务链路拆轮生成：一次喂 1 条链路（如 登录 → 下单 → 支付），每轮 30-60 秒最稳，也更容易定位是哪条链路出错。</div>
+          <div class="grid3" style="margin-top:16px">
+            <div>
+              <label class="f" style="margin-top:0">测试关注点（可选）</label>
+              <input type="text" id="api-intent" placeholder="例：重点测登录鉴权与 token 传递">
+            </div>
+            <div>
+              <label class="f" style="margin-top:0">用例条数</label>
+              <input type="number" id="api-count" value="6" min="2" max="20">
+            </div>
+            <div>
+              <label class="f" style="margin-top:0">base_url</label>
+              <input type="text" id="api-base" value="http://127.0.0.1:8600">
+            </div>
+          </div>
+          <label class="f">生成约束 / 人工反馈（会沉淀进风格画像）</label>
+          <input type="text" id="api-constraints" placeholder="例：不要生成性能类用例；断言必须包含关键字段">
+          <label class="f">测试数据（每行 key=value，生成用例会优先使用真实值）</label>
+          <textarea id="api-data" style="min-height:104px">username=demo
+password=demo123
+product_id=1</textarea>
+          <div class="note warn" id="api-data-warn" hidden>被测描述含登录/鉴权，但测试数据里没有账号密码：建议补 username=... 与 password=...，否则 401 类失败多半是用例数据问题，不是缺陷。</div>
+          <label class="f">参考资料（可选，粘贴文档或上传 txt/md）</label>
+          <textarea id="api-refs" style="min-height:64px" placeholder="接口文档、需求片段、历史缺陷单…"></textarea>
+          <div class="actions">
+            <button class="btn primary" id="api-gen-btn" onclick="generateAPI()"><span class="ico" data-icon="play"></span>生成用例</button>
+            <button class="btn ghost" onclick="fillDemoApi()">填入示例</button>
+            <label class="btn ghost" style="cursor:pointer"><span class="ico" data-icon="upload"></span>上传文档<input type="file" id="api-file" accept=".txt,.md,.json" hidden></label>
+            <label class="btn ghost" style="cursor:pointer" title="DevTools → Network → 右键 Save all as HAR"><span class="ico" data-icon="route"></span>导入流量(HAR)<input type="file" id="api-har" accept=".har,.json" hidden></label>
+            <span class="meta-line" id="api-gen-meta"></span>
+          </div>
+        </div>
+
+        <div class="panel" id="api-cases-panel">
+          <div class="row between">
+            <div>
+              <h3>用例集 <span class="tag gray" id="api-case-count">0 条</span></h3>
+              <p class="hint" id="api-design-notes" style="margin-bottom:0">生成后这里会显示 AI 的用例设计思路。</p>
+              <div id="api-checks"></div>
+            </div>
+            <div class="row">
+              <button class="btn ghost sm" onclick="selectAll('api',true)">全选</button>
+              <button class="btn text sm" onclick="selectAll('api',false)">清空</button>
+            </div>
+          </div>
+          <div id="api-cases">
+            <div class="empty">
+              <div class="big" data-icon="api"></div>
+              还没有用例：先描述接口，点「生成用例」
+              <div class="acts"><button class="btn ghost sm" onclick="fillDemoApi()">填入示例</button></div>
+            </div>
+          </div>
+          <div class="actions" id="api-case-actions" style="display:none">
+            <button class="btn primary" id="api-run-btn" onclick="runAPI()"><span class="ico" data-icon="play"></span>执行选中用例</button>
+            <button class="btn ghost" onclick="exportCases('api','xlsx')"><span class="ico" data-icon="download"></span>Excel</button>
+            <button class="btn ghost" onclick="exportCases('api','md')"><span class="ico" data-icon="doc"></span>Markdown</button>
+            <button class="btn ghost" onclick="exportCases('api','pytest')">导出 pytest</button>
+            <button class="btn text" onclick="saveFeedback('api')">保存反馈约束</button>
+            <span class="meta-line" id="api-sel-meta"></span>
+          </div>
+        </div>
+
+        <div class="panel" id="api-result-panel" style="display:none"><div id="api-result"></div></div>
+      </section>
+
+      <!-- ================= 界面测试 ================= -->
+      <section class="view" id="view-ui">
+        <div class="steps">
+          <div class="step now" id="st-ui-1"><i>1</i> 页面地址</div><div class="bar"></div>
+          <div class="step" id="st-ui-2"><i>2</i> 生成步骤</div><div class="bar"></div>
+          <div class="step" id="st-ui-3"><i>3</i> 浏览器执行</div><div class="bar"></div>
+          <div class="step" id="st-ui-4"><i>4</i> 截图报告</div>
+        </div>
+
+        <div class="panel">
+          <h3>被测页面</h3>
+          <p class="hint">AI 先扫描页面交互元素，再按语义生成「点哪里、填什么、断言什么」；定位失败会自动自愈一次。</p>
+          <div class="grid3">
+            <div>
+              <label class="f" style="margin-top:0">页面地址</label>
+              <input type="text" id="ui-url" value="/demo/shop">
+            </div>
+            <div>
+              <label class="f" style="margin-top:0">用例条数</label>
+              <input type="number" id="ui-count" value="4" min="1" max="12">
+            </div>
+            <div>
+              <label class="f" style="margin-top:0">操作</label>
+              <button class="btn ghost" style="width:100%" onclick="scanPage()">扫描页面元素</button>
+            </div>
+          </div>
+          <label class="f">要测什么</label>
+          <textarea id="ui-intent">测试登录流程：正确账号能进商品页，密码错误有提示；搜索商品；加入购物车并结算；空购物车结算提示</textarea>
+          <label class="f">参考资料 / 验收标准（可选）</label>
+          <input type="text" id="ui-refs" placeholder="例：密码错误时提示「用户名或密码错误」">
+          <label class="f">测试数据（每行 key=value）</label>
+          <textarea id="ui-data" style="min-height:104px">username=demo
+password=demo123
+wrong_password=111111
+keyword=键盘</textarea>
+          <div class="note warn" id="ui-data-warn" hidden>要测登录/鉴权，但测试数据里没有账号密码：建议补 username=... 与 password=...，否则登录类步骤会直接卡住。</div>
+          <div class="actions">
+            <button class="btn primary" id="ui-gen-btn" onclick="generateUI()"><span class="ico" data-icon="play"></span>生成界面用例</button>
+            <button class="btn ghost" onclick="fillDemoUi()">填入示例</button>
+            <span class="meta-line" id="ui-gen-meta"></span>
+          </div>
+          <div id="ui-scan-result"></div>
+        </div>
+
+        <div class="panel">
+          <div class="row between">
+            <div>
+              <h3>界面用例 <span class="tag gray" id="ui-case-count">0 条</span></h3>
+              <p class="hint" id="ui-design-notes" style="margin-bottom:0">生成后这里会显示覆盖思路。</p>
+              <div id="ui-checks"></div>
+            </div>
+            <div class="row">
+              <button class="btn ghost sm" onclick="selectAll('ui',true)">全选</button>
+              <button class="btn text sm" onclick="selectAll('ui',false)">清空</button>
+            </div>
+          </div>
+          <div id="ui-cases"><div class="empty"><div class="big" data-icon="ui"></div>还没有界面用例</div></div>
+          <div class="actions" id="ui-case-actions" style="display:none">
+            <button class="btn primary" id="ui-run-btn" onclick="runUI()"><span class="ico" data-icon="play"></span>在浏览器中执行</button>
+            <button class="btn ghost" onclick="exportCases('ui','xlsx')">Excel</button>
+            <button class="btn ghost" onclick="exportCases('ui','md')">Markdown</button>
+            <button class="btn ghost" onclick="exportCases('ui','playwright')">导出 Playwright</button>
+            <span class="meta-line" id="ui-sel-meta"></span>
+          </div>
+        </div>
+
+        <div class="panel" id="ui-result-panel" style="display:none"><div id="ui-result"></div></div>
+      </section>
+
+      <!-- ================= Agent ================= -->
+      <section class="view" id="view-agent">
+        <div class="panel">
+          <div class="row between" style="align-items:flex-start">
+            <div>
+              <h3>浏览器代理</h3>
+              <p class="hint" style="margin-bottom:0">给一句目标，模型看元素快照自己决定动作，每步留截图和理由；也可以切「录制」自己手操一遍，结束后导出可独立运行的脚本。</p>
+            </div>
+            <span class="badge" id="agent-mode-badge">就绪</span>
+          </div>
+
+          <div class="grid3" style="margin-top:14px">
+            <div>
+              <label class="f" style="margin-top:0">页面地址</label>
+              <input type="text" id="agent-url" value="/demo/shop">
+            </div>
+            <div>
+              <label class="f" style="margin-top:0">模式</label>
+              <select id="agent-mode">
+                <option value="goal">目标驱动（AI 自己点）</option>
+                <option value="record">录制（我手操，它记下来）</option>
+              </select>
+            </div>
+            <div>
+              <label class="f" style="margin-top:0">预算（步数 / 秒 / token）</label>
+              <div class="bud3">
+                <input type="number" id="agent-max-steps" value="12" min="1" max="40" title="最大步数">
+                <input type="number" id="agent-max-sec" value="180" min="10" max="900" title="最长秒数">
+                <input type="number" id="agent-max-tok" value="60000" min="2000" max="400000" title="token 预算">
+              </div>
+            </div>
+          </div>
+
+          <label class="f">测试目标（录制模式可留空）</label>
+          <textarea id="agent-goal" style="min-height:64px">用 demo/demo123 登录，确认出现欢迎语与「退出登录」</textarea>
+
+          <div class="row between" style="margin-top:10px">
+            <label class="check"><input type="checkbox" id="agent-readonly"> 只读模式（禁止点击/填写）</label>
+            <label class="check"><input type="checkbox" id="agent-external"> 允许访问外站（仅测自有页面）</label>
+          </div>
+
+          <div class="row" style="margin-top:14px; gap:8px; flex-wrap:wrap">
+            <button class="btn primary" id="agent-btn" onclick="agentStart()"><span class="ico" data-icon="play"></span>开始</button>
+            <button class="btn" id="agent-pause-btn" onclick="agentPause()" disabled>暂停</button>
+            <button class="btn danger" id="agent-stop-btn" onclick="agentStop()" disabled>停止</button>
+            <span class="grow"></span>
+            <button class="btn" id="agent-export-btn" onclick="agentExport()" disabled>导出 Playwright 脚本</button>
+          </div>
+          <div class="meta-line" id="agent-meta">视觉通道：<span id="agent-vision">探测中</span></div>
+          <div class="budget-bar">
+            <div class="budget"><span>步数</span><b id="b-steps">0/12</b><i><em id="b-steps-i" style="width:0%"></em></i></div>
+            <div class="budget"><span>时长</span><b id="b-sec">0s/180s</b><i><em id="b-sec-i" style="width:0%"></em></i></div>
+            <div class="budget"><span>Token</span><b id="b-tok">0/60k</b><i><em id="b-tok-i" style="width:0%"></em></i></div>
+          </div>
+        </div>
+
+        <div class="panel" id="agent-live-panel" style="display:none">
+          <div class="row between"><h3 style="margin:0">动作时间线</h3><span class="hint" id="agent-verdict"></span></div>
+          <ol class="timeline" id="agent-timeline" aria-live="polite" aria-label="代理动作时间线"></ol>
+        </div>
+
+        <div class="panel" id="agent-extra-panel" style="display:none">
+          <h3>会话产物</h3>
+          <p class="hint">同一会话可以继续做三件事：把当前页面按需求抽成表、用已有用例在这个页面跑一遍、导出脚本给 CI。</p>
+          <div class="grid3">
+            <div>
+              <label class="f" style="margin-top:0">抽取需求</label>
+              <input type="text" id="agent-scrape-spec" value="抽取商品名、价格、库存">
+            </div>
+            <div>
+              <label class="f" style="margin-top:0">产出</label>
+              <select id="agent-scrape-fmt"><option value="table">页面表格</option><option value="xlsx">下载 xlsx</option></select>
+            </div>
+            <div>
+              <label class="f" style="margin-top:0">操作</label>
+              <button class="btn" style="width:100%" onclick="agentScrape()" id="agent-scrape-btn">抽取数据</button>
+            </div>
+          </div>
+          <div id="agent-scrape-out" style="margin-top:12px"></div>
+          <div class="row" style="margin-top:14px; gap:8px; flex-wrap:wrap">
+            <button class="btn" onclick="agentRunCases()" id="agent-runcase-btn">用步骤生成用例并执行</button>
+            <button class="btn" onclick="agentExport()">导出脚本</button>
+          </div>
+          <div id="agent-run-out" style="margin-top:12px"></div>
+        </div>
+      </section>
+
+      <!-- ================= 历史 ================= -->
+      <section class="view" id="view-history">
+        <div class="panel" id="regression-panel" style="display:none">
+          <div class="row between">
+            <div><h3 style="margin-bottom:2px">上次回归</h3><p class="hint" style="margin-bottom:0" id="regression-meta"></p></div>
+            <span class="badge" id="regression-badge"></span>
+          </div>
+          <div id="regression-checks" class="meta-line" style="margin-top:10px"></div>
+        </div>
+        <div class="panel">
+          <div class="row between">
+            <div><h3>执行趋势</h3><p class="hint" style="margin-bottom:0">最近 12 次执行的通过率，用来看回归有没有变差、用例是不是 flaky。</p></div>
+            <select id="history-kind" style="width:140px" onchange="loadHistory()">
+              <option value="">全部</option><option value="api">接口</option><option value="ui">界面</option>
+            </select>
+          </div>
+          <div id="history-trend"></div>
+        </div>
+        <div class="panel">
+          <h3>执行记录</h3>
+          <div id="history-list"><div class="empty">暂无执行记录</div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 抽屉：模型与密钥设置 -->
+<div class="drawer-mask" id="set-mask" onclick="closeSettings()" aria-hidden="true"></div>
+<aside class="drawer" id="set-drawer" role="dialog" aria-label="模型与密钥设置">
+  <button class="btn text close" onclick="closeSettings()" aria-label="关闭设置"><span class="ico" data-icon="x"></span></button>
+  <h3>模型与密钥设置</h3>
+  <p>支持任意 openai 兼容网关（MiMo / DeepSeek / 通义 / 智谱等）。密钥只保存在本机 <b>.env.local</b>（已在 .gitignore，不进 git），界面与接口都不回显明文。</p>
+  <h4>模型网关地址</h4>
+  <input type="text" id="set-base" placeholder="https://api.xiaomimimo.com/v1" spellcheck="false">
+  <h4>模型名</h4>
+  <input type="text" id="set-model" placeholder="mimo-v2.6-flash" spellcheck="false">
+  <h4>API Key</h4>
+  <input type="password" id="set-key" placeholder="留空表示不修改" autocomplete="off" spellcheck="false">
+  <div class="sub" id="set-keyinfo" style="margin-top:6px"></div>
+  <h4>温度（0-2，常用 0.2）</h4>
+  <input type="number" id="set-temp" step="0.1" min="0" max="2" style="max-width:120px">
+  <div class="row" style="margin-top:16px">
+    <button class="btn ghost" id="set-test" onclick="testConn()"><span class="ico" data-icon="check"></span>测试连接</button>
+    <button class="btn" id="set-save" onclick="saveSettings()"><span class="ico" data-icon="check"></span>保存并生效</button>
+  </div>
+  <div class="sub" id="set-status" style="margin-top:12px"></div>
+</aside>
+
+<!-- 抽屉：设计思路与路线图（折叠入口，不抢首屏） -->
+<div class="drawer-mask" id="drawer-mask" onclick="closeDrawer()" aria-hidden="true"></div>
+<aside class="drawer" id="drawer">
+  <button class="btn text close" onclick="closeDrawer()" aria-label="关闭抽屉"><span class="ico" data-icon="x"></span></button>
+  <h3>这份工具为什么长这样</h3>
+  <p>CasePilot 的目标不是再做一个 Postman，而是把「用例设计」这一步交给模型，并且让人能审查它的判断。</p>
+
+  <h4>三个设计取舍</h4>
+  <ul>
+    <li><b>用例双读者</b>：同一条用例既有给人看的步骤与预期，也有给机器跑的请求与断言；不是把自然语言丢给正则去猜。</li>
+    <li><b>断言分五层</b>：状态码 → 字段存在 → 类型 → 值范围 → 业务语义，用例要说清自己验到哪一层。</li>
+    <li><b>失败要归因</b>：环境问题 / 用例问题 / 疑似缺陷三分，避免把模型的错误算成被测系统的锅。</li>
+  </ul>
+
+  <h4>当前边界（诚实版）</h4>
+  <ul>
+    <li>界面测试覆盖 Web；canvas 与强视觉校验未做。</li>
+    <li>探索式 Agent 比编译式执行贵，定位是「没有用例时先摸一遍」。</li>
+    <li>本地单机工具：没有多用户、权限与云端部署。</li>
+  </ul>
+
+  <h4>下一步</h4>
+  <ul>
+    <li>接口造数 → 界面验证的混合场景</li>
+    <li>同用例跑 N 次的 flaky 检测</li>
+    <li>MCP server 化，让别的 agent 直接调用</li>
+  </ul>
+</aside>
+
+<div id="toast"></div>
+
+<script>
+/* ============================== 基础工具 ============================== */
+const $ = id => document.getElementById(id);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function paintIcons(root = document) {
+  root.querySelectorAll("[data-icon]").forEach(el => {
+    if (el.dataset.done) return;
+    el.innerHTML = icon(el.dataset.icon, +el.dataset.size || 16);
+    el.dataset.done = "1";
+    el.style.display = "inline-flex";
+    el.style.alignItems = "center";
+  });
+}
+
+function toast(msg, bad = false) {
+  const el = document.createElement("div");
+  el.className = "toast" + (bad ? " bad" : "");
+  el.textContent = msg;
+  $("toast").appendChild(el);
+  setTimeout(() => el.remove(), 4200);
+}
+
+async function call(url, opt = {}) {
+  const r = await fetch(url, opt);
+  const ct = r.headers.get("content-type") || "";
+  if (!ct.includes("application/json")) {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r;
+  }
+  const data = await r.json();
+  if (!r.ok || data.ok === false) {
+    const msg = data.message || `HTTP ${r.status}`;
+    const hint = data.hint ? `｜${data.hint}` : "";
+    const err = new Error(msg + hint);
+    err.code = data.code;
+    err.trace = data.trace_id;
+    throw err;
+  }
+  return data;
+}
+const post = (url, body) => call(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+
+/* loading：文案带计时，防重复点击 */
+function busy(btn, on, text) {
+  if (!btn) return;
+  if (on) {
+    btn.dataset.old = btn.innerHTML;
+    btn.disabled = true;
+    const t0 = Date.now();
+    const tick = () => {
+      if (!btn.disabled) return;
+      btn.innerHTML = `<span class="spin"></span>${text || "处理中"}… 已 ${Math.round((Date.now() - t0) / 1000)}s`;
+      btn._timer = setTimeout(tick, 1000);
+    };
+    btn.innerHTML = `<span class="spin"></span>${text || "处理中"}…`;
+    btn._timer = setTimeout(tick, 1000);
+  } else {
+    clearTimeout(btn._timer);
+    btn.innerHTML = btn.dataset.old || btn.innerHTML;
+    btn.disabled = false;
+    paintIcons(btn);
+  }
+}
+function stage(prefix, n) {
+  $$(`[id^="st-${prefix}-"]`).forEach((el, i) => {
+    el.classList.toggle("done", i + 1 < n);
+    el.classList.toggle("now", i + 1 === n);
+  });
+}
+
+/* 骨架屏 */
+const skel = () => `<div class="skeleton" style="width:72%"></div><div class="skeleton" style="width:92%"></div><div class="skeleton" style="width:58%"></div>`;
+
+/* ============================== 状态 ============================== */
+const S = {
+  api: {cases: [], sel: new Set(), run: null, target: "", report: ""},
+  ui: {cases: [], sel: new Set(), run: null, target: "", report: ""},
+  snapshot: null, pageText: ""
+};
+
+/* ============================== 视图 ============================== */
+const TITLES = {
+  api: ["接口测试", "描述接口 → 生成可执行用例 → 真发请求 → 归因报告"],
+  ui: ["界面测试", "页面地址 → 生成操作步骤 → Playwright 真跑 → 截图时间轴"],
+  agent: ["浏览器代理", "一句话目标 → 模型边看边点 → 结论与轨迹"],
+  history: ["执行历史", "通过率趋势与历次报告归档"]
+};
+$$(".nav button").forEach(b => b.onclick = () => switchView(b.dataset.view));
+function switchView(v) {
+  $$(".nav button").forEach(b => b.classList.toggle("active", b.dataset.view === v));
+  $$(".view").forEach(s => s.classList.toggle("active", s.id === "view-" + v));
+  $("page-title").textContent = TITLES[v][0];
+  $("page-sub").textContent = TITLES[v][1];
+  if (v === "history") loadHistory();
+}
+
+function closeTeach() { $("teach").hidden = true; localStorage.setItem("cp.teach", "off"); }
+
+function openDrawer() {
+  $("drawer").classList.add("open"); $("drawer-mask").classList.add("open");
+  paintIcons($("drawer"));
+}
+function closeDrawer() { $("drawer").classList.remove("open"); $("drawer-mask").classList.remove("open"); }
+$("drawer-open").onclick = openDrawer;
+
+/* ---- 模型与密钥设置（热更新：保存即生效，key 只落 .env.local） ---- */
+function openSettings() {
+  $("set-drawer").classList.add("open"); $("set-mask").classList.add("open");
+  paintIcons($("set-drawer")); loadSettings();
+}
+function closeSettings() { $("set-drawer").classList.remove("open"); $("set-mask").classList.remove("open"); }
+async function loadSettings() {
+  try {
+    const s = await fetch("/api/settings").then(r => r.json());
+    $("set-base").value = s.base_url || "";
+    $("set-model").value = s.model || "";
+    $("set-temp").value = s.temperature ?? 0.2;
+    $("set-keyinfo").textContent = s.key_set
+      ? `当前密钥：${s.key_mask}（下方留空 = 不修改）`
+      : "当前尚未设置密钥";
+    $("set-key").placeholder = s.key_set ? "留空表示不修改" : "在此粘贴新的 API Key";
+    $("set-status").textContent = "";
+  } catch (e) { $("set-status").textContent = "读取设置失败：" + e; }
+}
+function setBusy(b) { $("set-test").disabled = b; $("set-save").disabled = b; }
+function setPayload() {
+  return JSON.stringify({
+    base_url: $("set-base").value.trim(), model: $("set-model").value.trim(),
+    api_key: $("set-key").value.trim(), temperature: $("set-temp").value,
+  });
+}
+async function testConn() {
+  setBusy(true); $("set-status").textContent = "正在测试连接…";
+  try {
+    const r = await fetch("/api/settings/test", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: setPayload(),
+    }).then(r => r.json());
+    $("set-status").textContent = (r.ok ? "连接成功：" : "连接失败：") + r.message + (r.hint ? "　" + r.hint : "");
+    toast(r.message, !r.ok);
+  } catch (e) { $("set-status").textContent = "测试异常：" + e; toast("测试异常", true); }
+  setBusy(false);
+}
+async function saveSettings() {
+  setBusy(true);
+  try {
+    const r = await fetch("/api/settings", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: setPayload(),
+    }).then(r => r.json());
+    if (r.ok) {
+      toast("已保存，即时生效");
+      $("set-key").value = "";
+      loadSettings(); loadHealth();
+    } else { toast((r.message || "保存失败") + (r.hint ? "｜" + r.hint : ""), true); }
+  } catch (e) { toast("保存异常：" + e, true); }
+  setBusy(false);
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+async function loadHealth() {
+  try {
+    const h = await call("/api/health");
+    $("model-name").textContent = h.model.model;
+    $("pill-model").innerHTML = `模型 <b>${esc(h.model.model)}</b>`;
+    const ch = (h.browser_channels || []).filter(Boolean)[0] || "chromium";
+    $("env-line").textContent = h.model.key ? `密钥已配置 · 浏览器 ${ch}` : "未配置模型密钥（去 .env.local 填 API_KEY）";
+  } catch (e) {
+    $("model-name").textContent = "服务未连接";
+    toast("无法连接后端：" + e.message, true);
+  }
+}
+
+/* ============================== 接口：生成 ============================== */
+const LOGIN_WORDS = /登录|注册|鉴权|认证|login|token|password|auth/i;
+const DATA_KEYS = /^\s*(username|user|account|email|password|pass)\s*=/im;
+
+function refreshHints(kind) {
+  const targetEl = $(kind === "api" ? "api-target" : "ui-url");
+  const dataEl = $(kind === "api" ? "api-data" : "ui-data");
+  const warnEl = $(`${kind}-data-warn`);
+  if (targetEl && dataEl && warnEl) {
+    const need = LOGIN_WORDS.test(targetEl.value) && !DATA_KEYS.test(dataEl.value);
+    warnEl.hidden = !need;
+  }
+  if (kind === "api") {
+    const splitEl = $("api-split-hint");
+    if (splitEl && targetEl) {
+      const paths = new Set((targetEl.value.match(/\b(?:GET|POST|PUT|PATCH|DELETE)\s+\/[^\s，,；;、]*/gi) || [])
+        .map(s => s.toUpperCase().replace(/\s+/g, " ")));
+      splitEl.hidden = !(targetEl.value.length > 1200 || paths.size >= 3);
+    }
+  }
+}
+["api-target", "api-data", "ui-url", "ui-data"].forEach(id => {
+  const el = $(id);
+  if (el) el.addEventListener("input", () => refreshHints(id.startsWith("api") ? "api" : "ui"));
+});
+refreshHints("api");
+refreshHints("ui");
+
+function fillDemoApi() {
+  $("api-target").value = "POST /api/demo/login\nJSON 参数：username(string，必填)，password(string，必填)\n成功：200 + {code:0,data:{token,username}}\n失败：400 参数缺失 / 401 用户名或密码错误\n\nPOST /api/demo/orders 需要 Authorization: Bearer <token>，JSON {product_id:int, qty:int}，库存不足 409，商品不存在 404\n\nGET /api/demo/products?q=&page=&size=（size 1-50）";
+  $("api-intent").value = "重点覆盖登录鉴权、参数校验、token 传递到下单接口、库存边界";
+  $("api-refs").value = "";
+  $("api-data").value = "username=demo\npassword=demo123\nproduct_id=1";
+  toast("已填入 demo 接口，可直接生成");
+}
+
+function caseRow(c, i, kind) {
+  const a = kind === "api" ? (c.assertions || []) : (c.ui_steps || []);
+  const prio = (c.priority || "P1").toLowerCase();
+  const checked = S[kind].sel.has(i) ? "checked" : "";
+  const method = kind === "api" ? `${c.request?.method || ""} ${c.request?.path || ""}` : (c.ui_steps?.[0]?.url || "");
+  return `<tr class="main" onclick="toggleDetail('${kind}',${i},event)">
+      <td style="width:32px"><input type="checkbox" ${checked} onclick="toggleSel('${kind}',${i},event)"></td>
+      <td style="width:52px"><span class="prio ${prio}">${esc(c.priority)}</span></td>
+      <td style="width:120px"><b>${esc(c.id)}</b><div class="m" style="font-size:11px;color:var(--text-3)">${esc(method)}</div></td>
+      <td><span class="cell-ellip" style="display:inline-block;vertical-align:middle" title="${esc(c.title)}">${esc(c.title)}</span></td>
+      <td style="width:104px"><span class="tag">${esc(c.design_method || c.category)}</span></td>
+      <td style="width:190px" class="num"><span class="cell-ellip" style="display:inline-block" title="${esc(c.expected_text)}">${esc(c.expected_text)}</span></td>
+      <td style="width:64px;text-align:right;color:var(--text-3)">${a.length} ${kind === "api" ? "断言" : "步"}</td>
+    </tr>
+    <tr class="detail" id="detail-${kind}-${i}" style="display:none"><td colspan="7"><div class="detail-box">
+      <div>
+        <h5>前置条件</h5><div class="kv">${esc(c.preconditions || "无")}</div>
+        <h5 style="margin-top:12px">执行步骤</h5><ul>${(c.manual_steps || []).map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+        <h5 style="margin-top:12px">设计理由</h5><div class="kv">${esc(c.rationale || "—")}</div>
+      </div>
+      <div>
+        <h5>${kind === "api" ? "请求与断言（机器可执行）" : "浏览器步骤（语义定位）"}</h5>
+        ${kind === "api" ? `<pre style="margin:0 0 8px">${esc(JSON.stringify(c.request || {}, null, 1))}</pre>
+          <table class="assert-table">${(c.assertions || []).map(x => `<tr><td><span class="tag gray">${esc(x.type)}</span></td>
+            <td>${esc(x.path || x.name || "")}</td><td>${esc(x.op || "")}</td><td>${esc(x.value ?? x.fields ?? "")}</td></tr>`).join("")}</table>`
+        : `<pre>${esc((c.ui_steps || []).map((s, k) => `${k + 1}. ${s.action} ${s.target || s.url || ""}${s.value ? " = " + s.value : ""}`).join("\n"))}</pre>`}
+      </div>
+    </div></td></tr>`;
+}
+function toggleDetail(kind, i, ev) {
+  if (ev.target.tagName === "INPUT") return;
+  const el = $(`detail-${kind}-${i}`);
+  el.style.display = el.style.display === "none" ? "" : "none";
+}
+function toggleSel(kind, i, ev) {
+  ev.stopPropagation();
+  const set = S[kind].sel;
+  set.has(i) ? set.delete(i) : set.add(i);
+  updateSelMeta(kind);
+}
+function selectAll(kind, on) {
+  S[kind].sel = new Set(on ? S[kind].cases.map((_, i) => i) : []);
+  renderCases(kind);
+  updateSelMeta(kind);
+}
+function updateSelMeta(kind) {
+  const n = S[kind].sel.size;
+  $(`${kind}-sel-meta`).textContent = n ? `已选 ${n} 条` : "未选择（默认执行全部）";
+}
+function renderChecks(kind, checks) {
+  const box = $(`${kind}-checks`);
+  if (!box) return;
+  if (!checks || !checks.length) {
+    box.innerHTML = `<div class="note ok" style="margin-top:10px">生成后自检：没有发现明显问题（断言/变量/控件都能对上）</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="chips">${checks.slice(0, 6).map(c => {
+    const cls = c.level === "error" ? "bad" : c.level === "warn" ? "warn" : "";
+    const ic = c.level === "info" ? "info" : "alert";
+    return `<span class="chip ${cls}" title="${esc(c.message)}">${icon(ic, 16)} ${esc(c.case_id)} ${esc(c.message)}</span>`;
+  }).join("")}${checks.length > 6 ? `<span class="chip">另 ${checks.length - 6} 条</span>` : ""}</div>`;
+}
+function renderCases(kind) {
+  const st = S[kind];
+  $(`${kind}-case-count`).textContent = st.cases.length + " 条";
+  $(`${kind}-cases`).innerHTML = st.cases.length ? `<table>
+    <thead><tr><th></th><th>优先级</th><th>编号 / 请求</th><th>标题</th><th>设计方法</th><th>预期</th><th></th></tr></thead>
+    <tbody>${st.cases.map((c, i) => caseRow(c, i, kind)).join("")}</tbody></table>`
+    : `<div class="empty"><div class="big">${icon(kind === "api" ? "api" : "ui", 20)}</div>还没有用例</div>`;
+  $(`${kind}-case-actions`).style.display = st.cases.length ? "" : "none";
+  paintIcons($(`${kind}-cases`));
+  updateSelMeta(kind);
+}
+async function generateAPI() {
+  const target = $("api-target").value.trim();
+  if (!target) return toast("先填接口信息", true);
+  refreshHints("api");
+  const btn = $("api-gen-btn");
+  busy(btn, true, "生成中");
+  stage("api", 2);
+  $("api-cases").innerHTML = skel();
+  $("api-gen-meta").textContent = "调用模型中（通常 20-40s）…";
+  try {
+    const r = await post("/api/generate", {
+      kind: "api", target, intent: $("api-intent").value, count: +$("api-count").value,
+      constraints: $("api-constraints").value, base_url: $("api-base").value, refs: $("api-refs").value,
+      test_data: $("api-data").value
+    });
+    S.api.cases = r.cases || [];
+    S.api.sel = new Set(S.api.cases.map((_, i) => i));
+    S.api.target = target;
+    $("api-design-notes").textContent = r.design_notes || "（模型未返回设计思路）";
+    const mix = r.meta.style_mix ? ` · 风格样本 ${r.meta.style_mix.normal} 正常/${r.meta.style_mix.legacy} 历史` : "";
+    const retry = r.meta.attempts_total > 1
+      ? ` · 整批尝试 ${r.meta.attempts_total} 次（重试 ${(r.meta.retry_ms / 1000).toFixed(1)}s${r.meta.budget_exceeded ? "，已达预算上限" : ""}）`
+      : "";
+    $("api-gen-meta").textContent = `模型 ${r.meta.model} · ${(r.meta.elapsed_ms / 1000).toFixed(1)}s · 尝试 ${r.meta.attempts} 次${retry}${mix} · ${r.warnings.length ? r.warnings.join("；") : "解析正常"}`;
+    renderCases("api");
+    renderChecks("api", r.checks);
+    toast(`生成 ${S.api.cases.length} 条用例`);
+  } catch (e) {
+    $("api-cases").innerHTML = `<div class="empty"><div class="big">${icon("alert", 20)}</div>
+      生成失败：${esc(e.message)}<div class="acts"><button class="btn ghost sm" onclick="generateAPI()">重试</button></div></div>`;
+    paintIcons($("api-cases"));
+    toast("生成失败：" + e.message, true);
+  } finally {
+    busy(btn, false);
+  }
+}
+async function saveFeedback(kind) {
+  const box = kind === "api" ? $("api-constraints") : $("ui-refs");
+  try {
+    await post("/api/feedback", {kind, content: box.value});
+    toast("已保存到风格画像");
+  } catch (e) { toast(e.message, true); }
+}
+
+/* ============================== 结果看板（两个签名件） ============================== */
+function ring(rate, passed, total) {
+  const cls = rate >= 85 ? "" : rate >= 60 ? "warn" : "bad";
+  const C = 2 * Math.PI * 52;
+  const off = C * (1 - rate / 100);
+  return `<div class="ring ${cls}" data-rate="${rate}" data-c="${C}" data-off="${off}">
+    <svg viewBox="0 0 120 120" width="120" height="120">
+      <circle class="track" cx="60" cy="60" r="52"></circle>
+      <circle class="prog" cx="60" cy="60" r="52" style="stroke-dasharray:${C.toFixed(1)};stroke-dashoffset:${C.toFixed(1)}"></circle>
+    </svg>
+    <div class="val">0%</div><div class="cap">${passed}/${total} 通过</div></div>`;
+}
+function playRing() {
+  $$(".ring").forEach(el => {
+    const c = +el.dataset.c, off = +el.dataset.off, rate = +el.dataset.rate;
+    requestAnimationFrame(() => {
+      el.querySelector(".prog").style.strokeDashoffset = off;
+      const val = el.querySelector(".val");
+      const t0 = performance.now();
+      const step = now => {
+        const p = Math.min(1, (now - t0) / 600);
+        val.textContent = Math.round(rate * (1 - Math.pow(1 - p, 3))) + "%";
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  });
+}
+
+const ATTR = {"环境问题": ["env", "环境"], "用例问题": ["case", "用例"], "疑似缺陷": ["bug", "疑似缺陷"], "待确认": ["unknown", "待确认"]};
+function attrOf(run) {
+  const map = {};
+  (run.results || []).forEach(r => {
+    const l = r.attribution?.label || (r.passed ? "通过" : "待确认");
+    if (l === "通过") return;
+    map[l] = (map[l] || 0) + 1;
+  });
+  return map;
+}
+function attrBand(run) {
+  const map = attrOf(run);
+  const entries = Object.entries(map);
+  const total = entries.reduce((s, [, v]) => s + v, 0);
+  if (!total) {
+    return `<div class="attr"><div class="attrbar"><i class="none"></i></div>
+      <div class="legend"><span>本次无失败</span></div></div>`;
+  }
+  const segs = entries.map(([k, v]) => {
+    const [cls] = ATTR[k] || ["unknown", k];
+    return `<i class="${cls}" style="width:${(v / total * 100).toFixed(2)}%" title="${esc(k)} · ${v} 条"></i>`;
+  }).join("");
+  const legend = entries.map(([k, v]) => {
+    const [cls] = ATTR[k] || ["unknown", k];
+    return `<span><em class="${cls}"></em>${esc((ATTR[k] || [0, k])[1])} ${v}</span>`;
+  }).join("");
+  return `<div class="attr"><div class="attrbar">${segs}</div><div class="legend">${legend}</div></div>`;
+}
+function resultHead(run, kind) {
+  return `<div class="result-head">
+    ${ring(run.pass_rate, run.passed, run.total)}
+    <div>
+      <div class="kpis">
+        <div class="kpi"><i>用例</i><b>${run.total}</b></div>
+        <div class="kpi"><i>通过</i><b style="color:var(--ok)">${run.passed}</b></div>
+        <div class="kpi"><i>失败</i><b style="color:var(--danger)">${run.failed}</b></div>
+        <div class="kpi"><i>${kind === "ui" ? "自愈定位" : "平均响应"}</i><b>${kind === "ui" ? (run.heals || 0) : (run.avg_latency_ms || 0) + "ms"}</b></div>
+      </div>
+      ${attrBand(run)}
+      <div class="meta-line"><span>总耗时 ${(run.duration_ms / 1000).toFixed(1)}s</span>
+        ${run.levels ? `<span>断言分层 ${Object.entries(run.levels).filter(([, n]) => n).map(([k, n]) => `${k}×${n}`).join(" · ")}</span>` : ""}
+        ${run.deep_cases !== undefined ? `<span>验到 L4+ 的用例 ${run.deep_cases}/${run.total}</span>` : ""}
+        <span>失败归因口径：环境=请求没到业务逻辑；用例=断言/定位写错；疑似缺陷=服务端 5xx、契约字段缺失</span></div>
+    </div></div>`;
+}
+
+function assertionTable(r) {
+  const rows = (r.assertions || []).map(a => `<tr>
+    <td><span class="tag gray">${esc(a.type)}${a.level ? " L" + a.level : ""}</span> ${esc(a.desc || "")}</td>
+    <td>${esc(a.expected)}</td><td>${esc(a.actual)}</td>
+    <td class="${a.ok ? "okc" : "badc"}" style="width:52px;white-space:nowrap">${a.ok ? "通过" : "失败"}</td></tr>`).join("");
+  return `<table class="assert-table"><thead><tr><th>断言</th><th>期望</th><th>实际</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function caseResult(r, kind) {
+  const c = r.case || {};
+  const ok = r.passed;
+  const body = kind === "api"
+    ? `${assertionTable(r)}${r.error ? `<div class="note bad">${esc(r.error)}</div>` : ""}
+       ${r.request_preview ? `<div class="meta-line">请求 <span class="kbd">${esc(r.request_preview)}</span> 状态码 <b>${esc(r.status_code ?? "-")}</b></div>` : ""}
+       ${r.response_head ? `<pre>${esc(r.response_head.slice(0, 300))}</pre>` : ""}`
+    : `<div class="shots">${(r.timeline || []).map(s => `<div class="shot">
+         ${s.shot ? `<img src="${shotURL(s.shot)}" alt="第 ${esc(s.i)} 步截图" loading="lazy">` : ""}
+         <div class="cap"><b>${s.ok ? "成功" : "失败"} · ${esc(s.i)}. ${esc(s.action)} ${esc(s.target)}</b>
+         <span>${esc(s.value || "")}</span>
+         ${s.note && !s.ok ? `<div class="badc">${esc(s.note)}</div>` : `<div style="color:var(--text-3)">${esc((s.note || "").slice(0, 60))}</div>`}
+         <div style="color:var(--text-3)" class="num">${s.ms}ms</div></div></div>`).join("")}</div>
+       ${r.error ? `<div class="note bad">中断：${esc(r.error)}</div>` : ""}`;
+  return `<details class="case-row" ${ok ? "" : "open"}>
+    <summary>
+      <span class="tag" style="${ok ? "background:var(--ok-soft);color:var(--ok)" : "background:var(--danger-soft);color:var(--danger)"}">${ok ? "通过" : "失败"}</span>
+      <span class="prio ${(c.priority || "P1").toLowerCase()}">${esc(c.priority || "")}</span>
+      <span class="t">${esc(c.id)} ${esc(c.title)}</span>
+      <span class="m num">${esc(c.design_method || "")} · ${r.duration_ms ?? r.latency_ms ?? 0}ms</span>
+    </summary>
+    <div class="case-body">
+      ${!ok && r.attribution ? `<div class="note ${r.attribution.label === "疑似缺陷" ? "bad" : "warn"}"><b>失败归因 · ${esc(r.attribution.label)}</b>（置信度 ${r.attribution.confidence}）<br>${esc(r.attribution.reason)}</div>` : ""}
+      ${body}
+    </div></details>`;
+}
+function shotURL(p) {
+  return "/shots/" + String(p).replace(/\\/g, "/").split("/data/shots/")[1];
+}
+async function runAPI() {
+  const list = S.api.sel.size ? [...S.api.sel].sort((a, b) => a - b).map(i => S.api.cases[i]) : S.api.cases;
+  if (!list.length) return toast("没有可执行用例", true);
+  const btn = $("api-run-btn");
+  busy(btn, true, "执行中");
+  stage("api", 3);
+  $("api-result-panel").style.display = "";
+  $("api-result").innerHTML = skel();
+  try {
+    const r = await post("/api/run", {kind: "api", cases: list, base_url: $("api-base").value, target: $("api-base").value});
+    S.api.run = r.run; S.api.report = r.report_url;
+    $("api-result").innerHTML = resultHead(r.run, "api")
+      + `<div class="actions"><a class="btn primary" href="${r.report_url}" target="_blank">打开 HTML 报告</a>
+         <button class="btn ghost" onclick="copyReport('${r.report_url}')">复制报告链接</button></div>`
+      + (r.run.results || []).map(x => caseResult(x, "api")).join("");
+    paintIcons($("api-result"));
+    playRing();
+    stage("api", 4);
+    toast(`执行完成：通过率 ${r.run.pass_rate}%`);
+  } catch (e) {
+    $("api-result").innerHTML = `<div class="note bad">执行失败：${esc(e.message)}</div>`;
+    toast("执行失败：" + e.message, true);
+  } finally { busy(btn, false); }
+}
+function copyReport(url) {
+  navigator.clipboard?.writeText(location.origin + url).then(() => toast("已复制报告链接"), () => toast("复制失败", true));
+}
+
+/* ============================== 界面：生成 / 执行 ============================== */
+function fillDemoUi() {
+  $("ui-url").value = "/demo/shop";
+  $("ui-intent").value = "测试登录流程：正确账号能进商品页，密码错误有提示；搜索商品；加入购物车并结算；空购物车结算提示";
+  $("ui-refs").value = "密码错误提示：用户名或密码错误；下单成功提示包含「下单成功」";
+  toast("已填入 demo 页面");
+}
+async function scanPage() {
+  const url = $("ui-url").value.trim();
+  if (!url) return toast("先填页面地址", true);
+  try {
+    const r = await post("/api/ui/scan", {url});
+    S.snapshot = r.elements;
+    S.pageText = r.page_text || "";
+    $("ui-scan-result").innerHTML = `<div class="note info">扫描到 <b>${r.count}</b> 个可交互元素：
+      ${r.elements.slice(0, 12).map(e => `<span class="chip">${esc(e.name || e.tag)}</span>`).join("")}</div>`;
+    toast(`扫描到 ${r.count} 个元素`);
+  } catch (e) { toast("扫描失败：" + e.message, true); }
+}
+async function generateUI() {
+  const url = $("ui-url").value.trim();
+  if (!url) return toast("先填页面地址", true);
+  const btn = $("ui-gen-btn");
+  busy(btn, true, "扫描 + 生成中");
+  stage("ui", 2);
+  $("ui-cases").innerHTML = skel();
+  try {
+    const r = await post("/api/generate", {
+      kind: "ui", target: url, intent: $("ui-intent").value, count: +$("ui-count").value,
+      refs: $("ui-refs").value, snapshot: S.snapshot, page_text: S.pageText || "",
+      test_data: $("ui-data").value
+    });
+    S.ui.cases = r.cases || [];
+    S.ui.sel = new Set(S.ui.cases.map((_, i) => i));
+    S.ui.target = url;
+    $("ui-design-notes").textContent = r.design_notes || "";
+    $("ui-gen-meta").textContent = `模型 ${r.meta.model} · ${(r.meta.elapsed_ms / 1000).toFixed(1)}s`;
+    renderCases("ui");
+    renderChecks("ui", r.checks);
+    toast(`生成 ${S.ui.cases.length} 条界面用例`);
+  } catch (e) {
+    $("ui-cases").innerHTML = `<div class="empty"><div class="big">${icon("alert", 20)}</div>
+      生成失败：${esc(e.message)}<div class="acts"><button class="btn ghost sm" onclick="generateUI()">重试</button></div></div>`;
+    paintIcons($("ui-cases"));
+    toast("生成失败：" + e.message, true);
+  } finally { busy(btn, false); }
+}
+async function runUI() {
+  const list = S.ui.sel.size ? [...S.ui.sel].sort((a, b) => a - b).map(i => S.ui.cases[i]) : S.ui.cases;
+  if (!list.length) return toast("没有可执行用例", true);
+  const btn = $("ui-run-btn");
+  busy(btn, true, "浏览器执行中");
+  stage("ui", 3);
+  $("ui-result-panel").style.display = "";
+  $("ui-result").innerHTML = skel();
+  try {
+    const r = await post("/api/run", {kind: "ui", cases: list, base_url: $("ui-url").value, target: $("ui-url").value});
+    $("ui-result").innerHTML = resultHead(r.run, "ui")
+      + `<div class="actions"><a class="btn primary" href="${r.report_url}" target="_blank">打开截图报告</a>
+         <button class="btn ghost" onclick="copyReport('${r.report_url}')">复制链接</button></div>`
+      + (r.run.results || []).map(x => caseResult(x, "ui")).join("");
+    paintIcons($("ui-result"));
+    playRing();
+    stage("ui", 4);
+    toast(`浏览器执行完成：通过率 ${r.run.pass_rate}%`);
+  } catch (e) {
+    $("ui-result").innerHTML = `<div class="note bad">执行失败：${esc(e.message)}</div>`;
+    toast("执行失败：" + e.message, true);
+  } finally { busy(btn, false); }
+}
+
+/* ============================== Agent ============================== */
+/* ============================== 浏览器代理（会话式） ============================== */
+const AG = {sid: "", es: null, steps: [], running: false};
+
+function agBadge(text, tone = "") {
+  $("agent-mode-badge").textContent = text;
+  $("agent-mode-badge").className = "badge" + (tone ? " " + tone : "");
+}
+
+function agBudget(b) {
+  if (!b) return;
+  const [s, sm] = b.steps, [sec, secm] = b.seconds, [tk, tkm] = b.tokens;
+  $("b-steps").textContent = `${s}/${sm}`;
+  $("b-steps-i").style.width = Math.min(100, s / sm * 100) + "%";
+  $("b-sec").textContent = `${sec}s/${secm}s`;
+  $("b-sec-i").style.width = Math.min(100, sec / secm * 100) + "%";
+  $("b-tok").textContent = tk >= 1000 ? `${(tk / 1000).toFixed(1)}k/${(tkm / 1000) | 0}k` : `${tk}/${tkm}`;
+  $("b-tok-i").style.width = Math.min(100, tk / tkm * 100) + "%";
+}
+
+function agStep(ev) {
+  const li = document.createElement("li");
+  li.className = "tl " + (ev.ok === false ? "bad" : ev.action === "done" ? "good" : "");
+  const act = ev.action || "";
+  const iconName = act === "done" ? "check" : act === "goto" ? "globe"
+    : act === "click" ? "cursor" : act === "fill" ? "edit" : act === "stop" ? "x" : "play";
+  AG.steps.push(ev);
+  li.innerHTML = `<div class="tl-head"><span class="ico" data-icon="${iconName}"></span>
+      <b>${esc(act)}</b><span class="tl-target">${esc(ev.target || "")}</span>
+      <span class="tl-ms">${ev.ms ? ev.ms + "ms" : ""}</span></div>
+    <div class="tl-why">${esc(ev.reason || ev.note || "")}</div>
+    ${ev.shot_b64 ? `<img class="tl-shot" src="data:image/jpeg;base64,${ev.shot_b64}" loading="lazy" alt="第 ${ev.step} 步">` : ""}`;
+  $("agent-timeline").appendChild(li);
+  paintIcons(li);
+  li.scrollIntoView({block: "nearest", behavior: "smooth"});
+}
+
+function agControls(on) {
+  AG.running = on;
+  $("agent-btn").disabled = on;
+  $("agent-pause-btn").disabled = !on;
+  $("agent-stop-btn").disabled = !on;
+  $("agent-export-btn").disabled = !AG.sid;
+}
+
+async function agentStart() {
+  const url = $("agent-url").value.trim();
+  if (!url) return toast("需要页面地址", true);
+  if ($("agent-external").checked && !confirm("确认访问外站？只应对你自己的测试环境使用。")) return;
+  $("agent-timeline").innerHTML = "";
+  AG.steps = [];
+  $("agent-live-panel").style.display = "";
+  $("agent-extra-panel").style.display = "none";
+  $("agent-verdict").textContent = "";
+  agBadge("启动中");
+  agControls(true);
+  try {
+    const r = await post("/api/agent/start", {
+      url, goal: $("agent-goal").value.trim(), mode: $("agent-mode").value,
+      readonly: $("agent-readonly").checked, allow_external: $("agent-external").checked,
+      max_steps: +$("agent-max-steps").value, max_seconds: +$("agent-max-sec").value,
+      max_tokens: +$("agent-max-tok").value});
+    AG.sid = r.session_id;
+    $("agent-vision").textContent = r.vision?.via === "vision" ? "视觉模型已接" : "DOM 降级（无视觉 key）";
+    agBadge("运行中", "live");
+    agSubscribe();
+    toast("会话已开始：" + AG.sid.slice(-4));
+  } catch (e) {
+    agBadge("启动失败", "bad");
+    agControls(false);
+    toast("启动失败：" + e.message, true);
+  }
+}
+
+function agSubscribe() {
+  if (AG.es) AG.es.close();
+  AG.es = new EventSource(`/api/agent/stream?session_id=${encodeURIComponent(AG.sid)}`);
+  AG.es.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    if (ev.budget) agBudget(ev.budget);
+    if (ev.final) return agFinish(ev.status, ev.verdict);
+    if (ev.action) agStep(ev);
+    const map = {running: ["运行中", "live"], paused: ["已暂停", "warn"], blocked: ["安全拦截", "bad"],
+      budget_exceeded: ["预算用尽", "warn"], done: ["已完成", "good"], stopped: ["已停止", ""], error: ["出错", "bad"]};
+    const [txt, tone] = map[ev.status] || [];
+    if (txt) agBadge(txt, tone);
+    if (ev.note && (ev.status === "blocked" || ev.status === "budget_exceeded" || ev.status === "error")) {
+      $("agent-verdict").textContent = ev.note;
+    }
+  };
+  AG.es.onerror = () => { if (!AG.running) AG.es.close(); };
+}
+
+function agFinish(status, verdict) {
+  if (AG.es) { AG.es.close(); AG.es = null; }
+  agControls(false);
+  $("agent-export-btn").disabled = !AG.sid;
+  $("agent-extra-panel").style.display = "";
+  if (verdict && verdict.summary) $("agent-verdict").textContent = verdict.summary;
+  const map = {done: ["已完成", "good"], stopped: ["已停止", ""], blocked: ["安全拦截", "bad"],
+    budget_exceeded: ["预算用尽", "warn"], error: ["出错", "bad"]};
+  const [txt, tone] = map[status] || ["结束", ""];
+  agBadge(txt, tone);
+  toast("会话结束：" + txt, status === "error" || status === "blocked");
+}
+
+async function agentPause() {
+  if (!AG.sid) return;
+  const paused = $("agent-pause-btn").textContent === "暂停";
+  await post(paused ? "/api/agent/pause" : "/api/agent/resume", {session_id: AG.sid});
+  $("agent-pause-btn").textContent = paused ? "继续" : "暂停";
+  agBadge(paused ? "已暂停" : "运行中", paused ? "warn" : "live");
+}
+
+async function agentStop() {
+  if (!AG.sid) return;
+  if (!confirm("停止本次会话？已产生的截图和时间线会保留。")) return;
+  try { await post("/api/agent/stop", {session_id: AG.sid, force: true}); }
+  catch (e) { toast("停止失败：" + e.message, true); }
+}
+
+async function agentExport() {
+  if (!AG.sid) return;
+  const r = await fetch("/api/agent/export_script", {method: "POST",
+    headers: {"Content-Type": "application/json"}, body: JSON.stringify({session_id: AG.sid})});
+  if (!r.ok) return toast("导出失败", true);
+  const code = await r.text();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([code], {type: "text/x-python"}));
+  a.download = `agent-${AG.sid}.py`;
+  a.click();
+  toast("脚本已导出，可直接 python 运行");
+}
+
+async function agentScrape() {
+  if (!AG.sid) return toast("先开一个会话", true);
+  const btn = $("agent-scrape-btn");
+  busy(btn, true, "抽取中");
+  try {
+    const spec = $("agent-scrape-spec").value.trim();
+    if ($("agent-scrape-fmt").value === "xlsx") {
+      const r = await fetch("/api/agent/scrape", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({session_id: AG.sid, spec, xlsx: true})});
+      if (!r.ok) throw new Error((await r.json()).message || "抽取失败");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(await r.blob());
+      a.download = "scrape.xlsx";
+      a.click();
+      $("agent-scrape-out").innerHTML = `<div class="note ok">已下载 xlsx</div>`;
+    } else {
+      const r = await post("/api/agent/scrape", {session_id: AG.sid, spec});
+      const head = `<tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr>`;
+      const body = r.rows.map(row => `<tr>${row.map(v => `<td>${esc(v)}</td>`).join("")}</tr>`).join("");
+      $("agent-scrape-out").innerHTML = r.count
+        ? `<div class="tablewrap"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>
+           <div class="meta-line"><span>共 ${r.count} 行</span><span>来源 ${esc(r.url)}</span></div>`
+        : `<div class="note">没抽到数据，换个需求描述再试。</div>`;
+    }
+  } catch (e) { toast("抽取失败：" + e.message, true); }
+  finally { busy(btn, false); }
+}
+
+async function agentRunCases() {
+  if (!AG.sid) return toast("先开一个会话", true);
+  const btn = $("agent-runcase-btn");
+  busy(btn, true, "执行中");
+  try {
+    const cases = [{
+      id: "AG-01", title: $("agent-goal").value.trim() || "代理会话复跑", priority: "P1",
+      design_method: "探索式", steps: AG.steps.filter(s => s.ok !== false).map((s, i) => ({
+        action: s.action, target: s.target, value: s.value || "",
+        expect: s.action === "done" ? (s.note || "") : "", level: 3, i}))}];
+    const r = await post("/api/agent/run_test", {session_id: AG.sid, cases});
+    const run = r.run || {};
+    $("agent-run-out").innerHTML = `<div class="note ${run.passed === run.total ? "ok" : ""}">
+      执行完成：${run.passed}/${run.total} 通过（${(run.pass_rate || 0).toFixed?.(1) ?? run.pass_rate}%）
+      · <a href="${r.report_url}" target="_blank">打开报告</a></div>`;
+    toast("用例执行完成");
+  } catch (e) { toast("执行失败：" + e.message, true); }
+  finally { busy(btn, false); }
+}
+
+/* ============================== 导出 / 历史 ============================== */
+async function exportCases(kind, fmt) {
+  const list = S[kind].sel.size ? [...S[kind].sel].sort((a, b) => a - b).map(i => S[kind].cases[i]) : S[kind].cases;
+  if (!list.length) return toast("没有用例", true);
+  const r = await fetch("/api/export", {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({format: fmt, cases: list, base_url: $("api-base").value,
+      title: kind === "api" ? "接口测试用例" : "界面测试用例"})});
+  if (!r.ok) return toast("导出失败", true);
+  const blob = await r.blob();
+  const name = r.headers.get("content-disposition")?.match(/filename="?(.+?)"?$/)?.[1] || `casepilot.${fmt}`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fmt === "xlsx" ? name : `${kind}-cases.${fmt === "md" ? "md" : "py"}`;
+  a.click();
+  toast("已导出");
+}
+function fmtTime(ts) {
+  const d = new Date(ts * 1000);
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+async function loadHistory() {
+  const kind = $("history-kind").value;
+  try {
+    const st = await call(`/api/stats${kind ? "?kind=" + kind : ""}`);
+    $("history-trend").innerHTML = st.series.length
+      ? `<div class="trend">${st.series.map(s => `<div class="bar" style="height:${Math.max(6, s.rate)}%"
+           title="${esc(s.label)} · ${s.rate}% · ${s.total} 条"><span>${s.rate.toFixed(0)}%</span></div>`).join("")}</div>
+         <div class="meta-line"><span>共 ${st.runs} 次执行</span><span>平均通过率 ${st.avg_rate}%</span></div>`
+      : `<div class="empty">还没有执行记录，先跑一次用例</div>`;
+    const runs = await call(`/api/runs?limit=20${kind ? "&kind=" + kind : ""}`);
+    $("history-list").innerHTML = runs.length ? `<table>
+      <thead><tr><th style="width:140px">时间</th><th style="width:60px">类型</th><th>对象</th><th style="width:90px">通过</th><th style="width:80px">通过率</th><th style="width:76px">耗时</th><th style="width:60px">报告</th></tr></thead>
+      <tbody>${runs.map(r => `<tr>
+        <td class="num">${fmtTime(r.created_at)}</td>
+        <td><span class="tag">${r.kind === "ui" ? "界面" : "接口"}</span></td>
+        <td><span class="cell-ellip" style="display:inline-block" title="${esc(r.target)}">${esc(r.target)}</span></td>
+        <td class="num">${r.passed}/${r.total}</td>
+        <td class="num ${r.pass_rate >= 85 ? "okc" : "badc"}">${r.pass_rate}%</td>
+        <td class="num">${(r.duration_ms / 1000).toFixed(1)}s</td>
+        <td>${r.report ? `<a href="/reports/${esc(r.report)}" target="_blank">查看</a>` : "—"}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="empty">暂无执行记录</div>`;
+  } catch (e) { toast("加载历史失败：" + e.message, true); }
+  loadRegression();
+}
+
+async function loadRegression() {
+  try {
+    const r = await call("/api/regression");
+    const rec = r.record;
+    if (!rec) {
+      $("regression-panel").style.display = "";
+      $("regression-badge").textContent = "未跑过";
+      $("regression-meta").textContent = "python scripts/run_all.py 会写一份机器可读的回归记录，这里显示结果。";
+      $("regression-checks").innerHTML = "";
+      return;
+    }
+    $("regression-panel").style.display = "";
+    const good = rec.green;
+    $("regression-badge").textContent = `${good ? "全绿" : "有红项"} ${rec.passed}/${rec.total}`;
+    $("regression-badge").className = "badge " + (good ? "good" : "bad");
+    $("regression-meta").innerHTML = `${esc((rec.ts || "").replace("T", " "))} · commit <span class="kbd">${esc(rec.commit || "-")}</span> · base ${esc(rec.base || "")}`;
+    $("regression-checks").innerHTML = (rec.checks || []).map(c =>
+      `<span style="color:var(--${c.ok ? "ok" : "danger"})">${c.ok ? "✓" : "✗"} ${esc(c.name)}</span>`
+      + `<span class="num" style="color:var(--text-3)">${c.ms}ms</span>`).join("");
+  } catch (e) { /* 回归卡是加分项，失败不打断历史页 */ }
+}
+
+/* ============================== 初始化 ============================== */
+paintIcons();
+if (localStorage.getItem("cp.teach") === "off") $("teach").hidden = true;
+loadHealth();
+$("api-file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    const r = await call("/api/upload_refs", {method: "POST", body: fd});
+    $("api-refs").value = (($("api-refs").value || "") + "\n" + r.text).trim();
+    toast(`已载入 ${r.filename}（${r.chars} 字）`);
+  } catch (err) { toast(err.message, true); }
+};
+
+$("api-har").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append("file", f);
+  try {
+    const r = await call("/api/import_traffic", {method: "POST", body: fd});
+    S.api.cases = [...(r.cases || []), ...S.api.cases];
+    S.api.sel.clear();
+    S.api.target = `流量导入（${r.count} 条请求）`;
+    renderCases("api");
+    stage("api", 2);
+    toast(`从流量固化了 ${r.count} 条用例（跳过 ${r.skipped} 条静态资源）`);
+  } catch (err) { toast(err.message, true); }
+  finally { e.target.value = ""; }
+};
+</script>
+</body>
+</html>
