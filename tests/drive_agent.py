@@ -1,6 +1,6 @@
 """用真实浏览器验证「浏览器代理」面板：启动会话 → 时间线出帧 → 停止 → 截图。
 
-跑法：python tests/drive_agent.py   （需 8601 或 8600 服务在跑）
+跑法：python tests/drive_agent.py   （需 8600 服务在跑）
 产物：data/screenshots/agent-panel.png、agent-stopped.png、drive_agent.log
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ import time
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8601"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8600"
 OUT = ROOT / "data" / "screenshots"
 OUT.mkdir(parents=True, exist_ok=True)
 LOG = OUT / "drive_agent.log"
@@ -76,3 +76,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

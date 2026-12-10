@@ -51,6 +51,18 @@ def new_trace_id() -> str:
     return time.strftime("%H%M%S") + "-" + uuid.uuid4().hex[:6]
 
 
+# 被测接口自己抛的 HTTPException（demo 端点）也给人话建议，别返回空 hint
+_HTTP_HINT = {
+    400: "参数不合法：检查必填项与取值范围",
+    401: "未认证：先登录并把 Authorization 带上",
+    403: "无权限：确认账号角色",
+    404: "资源不存在：检查 id 或路径",
+    409: "状态冲突：如库存不足/重复提交",
+    422: "参数校验未通过：检查字段类型",
+    429: "触发限流：稍后再试或降低频率",
+}
+
+
 def body(code: str, message: str, hint: str = "", trace: str = "", detail: str = "", **extra) -> dict:
     payload = {"ok": False, "code": code, "message": message, "hint": hint, "trace_id": trace}
     if detail:
@@ -86,7 +98,8 @@ def install(app: FastAPI) -> None:
     async def _http_err(request: Request, exc: StarletteHTTPException):
         tid = new_trace_id()
         return JSONResponse(status_code=exc.status_code,
-                            content=body(f"HTTP_{exc.status_code}", str(exc.detail), "", tid))
+                            content=body(f"HTTP_{exc.status_code}", str(exc.detail),
+                                         _HTTP_HINT.get(exc.status_code, ""), tid))
 
     @app.exception_handler(Exception)
     async def _any_err(request: Request, exc: Exception):

@@ -18,7 +18,7 @@
 | 浏览器代理 | 一句话目标 → 每步元素快照 → 决定动作 → 截图+理由；也可录自己手操 | `app/browser_agent.py` |
 | 代理产物 | 抓数据出 xlsx、导出可独立运行的 `.py`、把会话步骤当用例复跑出报告 | `/api/agent/scrape|export_script|run_test` |
 | 失败归因 | 环境 / 用例 / 疑似缺陷三分，带置信度与原因 | `app/attribution.py` |
-| 报告 | 单文件 HTML（截图内嵌）+ 通过率趋势 + 上次回归卡片 | `app/reports.py`、`/reports/*` |
+| 报告 | 单文件 HTML（截图内嵌）+ 每条断言的 L 层级 + 通过率趋势 + 上次回归卡片 | `app/reports.py`、`/reports/*` |
 | 安全边界 | 协议白名单、域名白名单、只读模式、验证码即停、预算三限、急停 | `app/safety.py` + `tests/test_safety.py` |
 | 回归自检 | 一条命令跑完六项检查并落机器可读记录 | `scripts/run_all.py` |
 | 金标评测 | 20 题数据集 × 三层（dataset/solver/scorer），基线落 `tests/eval/baseline.json` | `tests/eval/` |
@@ -57,7 +57,7 @@ D:/code work/python/venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0
 1. **接口用例**：接口测试页贴 URL/cURL/OpenAPI/文字描述 → 生成 → 勾选 → 执行 → 报告。
 2. **界面用例**：界面测试页填页面地址 → 扫描元素 → 生成步骤 → Playwright 真跑（每步截图，失败自愈一次）。
 3. **浏览器代理**：一句话目标（或切「录制」手操）→ 实时时间线 → 导出脚本 / 抓数据 / 复跑。
-4. **流量固化**：DevTools → Network → 右键 Save all as HAR → 上传 → 直接得到带 L1-L3 断言的用例。
+4. **流量固化**：DevTools → Network → 右键 Save all as HAR → 上传 → 直接得到带 L1-L5 断言的用例。
 5. **回归**：`python scripts/run_all.py`，历史页会显示「上次回归」卡片。
 
 ---
@@ -97,6 +97,7 @@ static/         index.html + tokens.css + app.css + icons.js（无构建、无�
 tests/          api_smoke / ui_smoke / test_safety / test_traffic / drive_agent / eval/*
 scripts/        run_all.py（回归）/ check_design.py（三件套）/ migrate_v1_history.py
 docs/           DESIGN.md（设计规范）/ 视觉样张库.html / 改造计划-完全体.md / 验收记录.md / 诊断与重构方案.md
+                能力边界.md（能测什么）/ 新手体验指南.md（10 分钟上手）/ 交接-给下游Agent.md / 测试报告-QA轮.md / 测试报告-复检轮.md
 legacy/v1/      改造前的 v1 快照（仅留档，不参与运行）
 ```
 
@@ -135,8 +136,13 @@ legacy/v1/      改造前的 v1 快照（仅留档，不参与运行）
 | 文档 | 用途 |
 |---|---|
 | `docs/能力边界.md` | 能测什么（网页/App/接口矩阵）、跟 agent 测试/真人/抓包的区别、能代替什么不能代替什么 |
+| `docs/新手体验指南.md` | 零基础 10 分钟上手（启动 → 生成 → 执行 → 报告 → 代理 → 历史），含两轮盲测记录 |
+| `docs/交接-给下游Agent.md` | 整仓交接说明书：文件地图、33 条 API、错误码、坑清单、验收口径、下一步方向 |
+| `docs/测试报告-QA轮.md` | QA 轮：验收结论 + 全量测试 + 代码 review 两遍 + 新手文档 |
+| `docs/测试报告-复检轮.md` | 复检轮：独立复跑证据 + 反向审 + 文档对账结果 |
 | `docs/DESIGN.md` | 设计规范：变量、签名件参数、特效预算、Don'ts、偏差留痕 |
 | `docs/视觉样张库.html` | 15 张样张，可勾选导出回执 |
 | `docs/改造计划-完全体.md` | 这次改造的施工计划（含验收口径与红线） |
 | `docs/验收记录.md` | 逐项验收结果与证据 |
 | `docs/诊断与重构方案.md` | 起点诊断（25 条缺陷）与四条技术路线对比 |
+

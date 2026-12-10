@@ -39,6 +39,7 @@ h1{font-size:22px;margin:6px 0 4px}
 .badge{font-size:11px;padding:2px 8px;border-radius:6px;font-weight:600}
 .b-ok{background:#ecfdf5;color:#047857}.b-bad{background:#fef2f2;color:#b91c1c}
 .b-p0{background:#fef2f2;color:#b91c1c}.b-p1{background:#fffbeb;color:#b45309}.b-p2{background:#eff6ff;color:#1d4ed8}
+.b-lv{background:#eef2ff;color:#3730a3;font-weight:600}
 .title{font-weight:600;flex:1}
 .meta{color:var(--muted);font-size:12px;white-space:nowrap}
 .body{padding:0 16px 16px;border-top:1px dashed var(--line)}
@@ -93,6 +94,13 @@ def render(run: dict, title: str = "") -> str:
     ) or '<span class="chip ok">无失败项</span>'
 
     target = run.get("base_url") or run.get("url") or ""
+    levels = run.get("levels") or {}
+    lv_line = ""
+    if levels:
+        parts = " · ".join(f"{_e(k)}×{v}" for k, v in levels.items())
+        deep = run.get("deep_cases")
+        lv_line = (f'<div class="hint" style="margin-top:6px">断言分层：{parts}'
+                   + (f' ｜ 验到 L4+ 的用例 {_e(deep)} 条' if deep is not None else "") + "</div>")
     head = f"""
 <div class="wrap">
   <div class="top">
@@ -115,6 +123,7 @@ def render(run: dict, title: str = "") -> str:
           <div class="kpi"><i>{'AI 自愈定位' if kind == 'ui' else '平均响应'}</i><b>{run.get('heals', 0) if kind == 'ui' else str(run.get('avg_latency_ms', 0)) + 'ms'}</b></div>
         </div>
         <div class="chips">{chips}</div>
+        {lv_line}
         <div class="hint" style="margin-top:10px">归因口径：环境问题=请求没到业务逻辑；用例问题=断言/定位写错；疑似缺陷=服务端 5xx、契约字段缺失、功能未生效。</div>
       </div>
     </div>
@@ -139,11 +148,14 @@ def render(run: dict, title: str = "") -> str:
         if not ok and attr.get("reason"):
             cards.append(f'<div class="note"><b>失败归因 · {_e(attr.get("label"))}（置信度 {attr.get("confidence", 0)}）</b><br>{_e(attr.get("reason"))}</div>')
         if kind == "api":
-            cards.append('<table><tr><th style="width:34%">断言</th><th style="width:33%">期望</th><th>实际</th><th style="width:60px">结果</th></tr>')
+            cards.append('<table><tr><th style="width:32%">断言</th><th style="width:30%">期望</th><th>实际</th><th style="width:56px">层级</th><th style="width:60px">结果</th></tr>')
             for a in r.get("assertions") or []:
+                lv = a.get("level")
+                lv_cell = f'<span class="badge b-lv">L{int(lv)}</span>' if lv else ""
                 cards.append(
                     f'<tr><td><code>{_e(a.get("type"))}</code> {_e(a.get("desc"))}</td><td>{_e(a.get("expected"))}</td>'
-                    f'<td>{_e(a.get("actual"))}</td><td style="color:{"var(--ok)" if a.get("ok") else "var(--bad)"}">{"✓" if a.get("ok") else "✗"}</td></tr>'
+                    f'<td>{_e(a.get("actual"))}</td><td>{lv_cell}</td>'
+                    f'<td style="color:{"var(--ok)" if a.get("ok") else "var(--bad)"}">{"✓" if a.get("ok") else "✗"}</td></tr>'
                 )
             cards.append("</table>")
             if r.get("error"):

@@ -11,12 +11,12 @@ import time
 import httpx
 from playwright.sync_api import sync_playwright
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8601"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8600"
 PORT = 9333
 
 
 def main() -> int:
-    with httpx.Client(timeout=60) as c:
+    with httpx.Client(timeout=60, trust_env=False) as c:
         c.post(f"{BASE}/api/agent/start", json={
             "url": "/demo/shop", "mode": "record", "max_seconds": 45}).raise_for_status()
         sid = c.get(f"{BASE}/api/agent/sessions").json()["sessions"][0]["session_id"]
@@ -46,7 +46,7 @@ def main() -> int:
         page.wait_for_timeout(2500)
         cd.close()
 
-    with httpx.Client(timeout=60) as c:
+    with httpx.Client(timeout=60, trust_env=False) as c:
         st = c.post(f"{BASE}/api/agent/stop", json={"session_id": sid}).json()
         time.sleep(2)
         state = c.get(f"{BASE}/api/agent/session/{sid}").json()
@@ -64,3 +64,5 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+

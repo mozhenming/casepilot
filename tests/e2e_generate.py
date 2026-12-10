@@ -82,7 +82,7 @@ def main():
             r = c.post(BASE + "/api/export", json={"format": fmt, "cases": api["cases"] + ui["cases"]})
         print(f"[export] {fmt} -> {r.status_code} {len(r.content)} bytes")
 
-    st = httpx.get(BASE + "/api/stats", timeout=20).json()
+    st = httpx.get(BASE + "/api/stats", timeout=20, trust_env=False).json()
     print("[stats]", st["runs"], "runs, avg", st["avg_rate"])
     summary["stats"] = st
     (OUT / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -13,7 +13,7 @@ import httpx
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8601"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8600"
 DEMO = "http://127.0.0.1:8600"
 OUT = ROOT / "data" / "screenshots"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -111,3 +111,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -1,6 +1,6 @@
 """流量转用例 + 断言分层的端到端自测（对运行中的服务发请求）。
 
-跑法：python tests/test_traffic.py [http://127.0.0.1:8601]
+跑法：python tests/test_traffic.py [http://127.0.0.1:8600]
 """
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import sys
 
 import httpx
 
-BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8601"
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8600"
 DEMO = "http://127.0.0.1:8600"
 
 SAMPLES = [
@@ -55,3 +55,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

@@ -3,7 +3,7 @@
 跑法：
     python scripts/run_all.py                 # 冒烟 + 安全/流量/代理面板 + 前端驱动
     python scripts/run_all.py --with-eval 5   # 再跑金标前 5 题（花模型额度，慢）
-    python scripts/run_all.py --base http://127.0.0.1:8601
+    python scripts/run_all.py --base http://127.0.0.1:8600
 
 产物：runs/regression-<时间>.json 与 runs/last_regression.json（历史页读它）。
 退出码：0 全绿；1 有红项。
@@ -56,7 +56,7 @@ def git_head() -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="http://127.0.0.1:8601")
+    ap.add_argument("--base", default="http://127.0.0.1:8600")
     ap.add_argument("--with-eval", type=int, default=0, help="跑金标前 N 题")
     ap.add_argument("--skip-ui", action="store_true", help="跳过需要浏览器的项")
     a = ap.parse_args()
@@ -92,3 +92,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

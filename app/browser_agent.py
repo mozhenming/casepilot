@@ -14,6 +14,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import os
 import pathlib
 import re
@@ -25,6 +26,8 @@ from playwright.sync_api import sync_playwright
 
 from . import config, llm, prompts, safety, ui_resolver, vision
 from .ui_runner import _abs, _norm_text, launch
+
+log = logging.getLogger("casepilot")
 
 SESSIONS: dict[str, "Session"] = {}
 
@@ -52,6 +55,7 @@ class Session:
         self.used_tokens = 0
         self.steps_used = 0
         self.vision_via = "dom"
+        self._paused_sec = 0.0
         self._stop = threading.Event()
         self._resume = threading.Event()
         self._resume.set()
@@ -61,8 +65,12 @@ class Session:
         self.dir.mkdir(parents=True, exist_ok=True)
 
     # ---------- 事件 ----------
+    def elapsed(self) -> float:
+        """已用时长：扣掉暂停时长——用户暂停看现场不该烧掉时长预算。"""
+        return time.time() - self.started_at - self._paused_sec
+
     def emit(self, **kw) -> dict:
-        ev = {"step": self.steps_used, "ts": round(time.time() - self.started_at, 1),
+        ev = {"step": self.steps_used, "ts": round(self.elapsed(), 1),
               "status": self.status, "budget": self.budget(), **kw}
         with self._lock:
             self.events.append(ev)
@@ -70,13 +78,13 @@ class Session:
 
     def budget(self) -> dict:
         return {"steps": [self.steps_used, self.max_steps],
-                "seconds": [int(time.time() - self.started_at), self.max_seconds],
+                "seconds": [int(self.elapsed()), self.max_seconds],
                 "tokens": [self.used_tokens, self.max_tokens]}
 
     def over_budget(self) -> str:
         if self.steps_used >= self.max_steps:
             return f"达到步数上限 {self.max_steps}"
-        if time.time() - self.started_at >= self.max_seconds:
+        if self.elapsed() >= self.max_seconds:
             return f"达到时长上限 {self.max_seconds}s"
         if self.used_tokens >= self.max_tokens:
             return f"达到 token 预算 {self.max_tokens}"
@@ -85,15 +93,17 @@ class Session:
     def snapshot_state(self) -> dict:
         return {"session_id": self.id, "status": self.status, "url": self.url, "goal": self.goal,
                 "mode": self.mode, "readonly": self.readonly, "steps_used": self.steps_used,
-                "duration_ms": int((time.time() - self.started_at) * 1000), "budget": self.budget(),
+                "duration_ms": int(self.elapsed() * 1000), "budget": self.budget(),
                 "verdict": self.verdict, "error": self.error, "vision_via": self.vision_via,
                 "trace": self.trace}
 
     def wait_if_paused(self) -> None:
         if not self._resume.is_set():
             self.status = "paused"
-            self.emit(action="pause", note="已暂停")
+            self.emit(action="pause", note="已暂停（暂停时长不计入预算）")
+            t0 = time.time()
             self._resume.wait(timeout=self.max_seconds + 5)
+            self._paused_sec += time.time() - t0
             if not self._stop.is_set():
                 self.status = "running"
                 self.emit(action="resume", note="继续")
@@ -214,8 +224,11 @@ def _run_goal(s: Session) -> None:
             body = ""
             try:
                 body = page.locator("body").inner_text(timeout=2500)
-            except Exception:
-                pass
+            except Exception as e:
+                # 取不到文本（页面崩了/被弹窗遮住）时跳过验证码检测，但必须留痕：
+                # 否则"该停没停"会被误判成安全边界失效
+                log.warning("会话 %s 第 %s 步取页面文本失败，跳过验证码检测：%s",
+                            s.id, s.steps_used + 1, type(e).__name__)
             hit = safety.detect_captcha(body)
             if hit:
                 s.status = "blocked"

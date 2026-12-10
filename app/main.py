@@ -337,12 +337,14 @@ def api_agent_sessions():
 
 @app.post("/api/agent/pause")
 def api_agent_pause(payload: dict):
-    return browser_agent.pause(str(payload.get("session_id") or ""))
+    s = _sess(str(payload.get("session_id") or ""))  # 统一走 404 SESSION_NOT_FOUND，别漏成 500
+    return browser_agent.pause(s.id)
 
 
 @app.post("/api/agent/resume")
 def api_agent_resume(payload: dict):
-    return browser_agent.resume(str(payload.get("session_id") or ""))
+    s = _sess(str(payload.get("session_id") or ""))
+    return browser_agent.resume(s.id)
 
 
 @app.post("/api/agent/stop")

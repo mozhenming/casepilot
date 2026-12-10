@@ -10,9 +10,10 @@
 """
 from __future__ import annotations
 
+import base64
 import json
 import re
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlparse
 
 SENSITIVE = re.compile(r"(authorization|cookie|token|api[-_]?key|secret)", re.I)
 NOISE_PATH = re.compile(r"\.(js|css|png|jpe?g|gif|svg|ico|woff2?|ttf|map)$", re.I)
@@ -87,21 +88,27 @@ def _one(entry: dict, idx: int, base: str) -> dict | None:
         assertions.append({"type": "types", "fields": types, "level": 3})
     assertions.extend(ranges)
     assertions.extend(business)
-    query = {}
-    if q:
-        for kv in q.split("&"):
-            if "=" in kv:
-                k, v = kv.split("=", 1)
-                query[k] = v
+    query = dict(parse_qsl(q, keep_blank_values=True))   # 解码百分号，避免重放时二次编码
     headers = _redact(entry.get("headers") or {})
+    ctype = next((str(v).lower() for k, v in headers.items() if str(k).lower() == "content-type"), "")
+    if "multipart/form-data" in ctype:
+        # 带文件的表单没法按文本重放（文件内容不在 HAR 里），宁可跳过也不留一条必假的用例
+        return None
     req_body = entry.get("request_body")
     if isinstance(req_body, str):
         try:
             req_body = json.loads(req_body)
         except Exception:
             pass
+    form = entry.get("form")
+    if form is None and isinstance(req_body, str) and "x-www-form-urlencoded" in ctype:
+        form = dict(parse_qsl(req_body, keep_blank_values=True)) or None
+        if form:
+            req_body = None      # 已经搬进 form，别再当 JSON body 发
     request = {"method": method, "path": path, "headers": headers, "query": query}
-    if req_body not in (None, "", {}):
+    if form:
+        request["form"] = form
+    elif req_body not in (None, "", {}):
         request["body"] = req_body
     return {
         "id": f"TR-{idx:02d}",
@@ -125,13 +132,22 @@ def from_har(har: dict | str, base: str = "") -> dict:
         resp = e.get("response") or {}
         content = (resp.get("content") or {})
         text = content.get("text") or ""
+        if text and content.get("encoding") == "base64":
+            # Chrome 对部分响应会存 base64，不解码就等于没有 body（L2/L3 断言会全丢）
+            try:
+                text = base64.b64decode(text).decode("utf-8", "ignore")
+            except Exception:
+                text = ""
+        post = req.get("postData") or {}
+        form = {p.get("name"): p.get("value") for p in (post.get("params") or []) if p.get("name")} or None
         key = (req.get("method"), req.get("url"))
         if key in dup:
             continue
         item = _one({"method": req.get("method"), "url": req.get("url"),
                      "status": resp.get("status"),
                      "headers": {h.get("name"): h.get("value") for h in (req.get("headers") or [])},
-                     "request_body": (req.get("postData") or {}).get("text"),
+                     "request_body": post.get("text"),
+                     "form": form,
                      "body": text}, len(cases) + 1, base)
         if item:
             dup.add(key)
@@ -139,7 +155,7 @@ def from_har(har: dict | str, base: str = "") -> dict:
         else:
             skipped += 1
     return {"cases": cases, "count": len(cases), "skipped": skipped,
-            "note": "已跳过静态资源与非 http 请求；敏感请求头已替换为 {{auth}}"}
+            "note": "已跳过静态资源、非 http 请求与带文件的表单；敏感请求头已替换为 {{auth}}"}
 
 
 def from_list(items: list, base: str = "") -> dict:

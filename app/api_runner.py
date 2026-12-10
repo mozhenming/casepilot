@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +18,7 @@ import httpx
 
 from .attribution import classify_failure
 
+log = logging.getLogger("casepilot")
 MISSING = object()
 _VAR = re.compile(r"\{\{\s*([\w.\-]+)\s*\}\}")
 
@@ -286,8 +288,10 @@ def run_case(case: dict, env: dict) -> dict:
                 if val is not MISSING and val is not None:
                     ctx[k] = val
                     result.setdefault("extracted", {})[k] = str(val)[:60]
-            except Exception:
-                pass
+            except Exception as e:
+                # 辅助功能不打断主断言，但要留痕：多半是响应不是 JSON 或路径写错
+                log.debug("extract 失败 case=%s key=%s path=%s: %s",
+                          case.get("id"), k, path_expr, type(e).__name__)
     except httpx.TimeoutException:
         result["error"] = f"请求超时（{timeout}s）"
         result["latency_ms"] = int((time.time() - started) * 1000)

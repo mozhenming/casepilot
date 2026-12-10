@@ -76,6 +76,9 @@ $p=(Get-NetTCPConnection -LocalPort 8600 -State Listen).OwningProcess; Stop-Proc
 - **改后端必须重启**（没开 `--reload`）；改前端不用。
 - 前端静态文件由 `StaticFiles` 挂在 `/static`，新增静态文件不用重启，但**删/改名**要重启。
 
+> ⚠️ **Git Bash 坑（实测踩过）**：在 Git Bash 里用 `powershell -Command "Start-Process ..."` 起服务，会报「已添加项 NO_PROXY」/ 字典冲突。原因是 Git Bash 同时导出 `NO_PROXY` 与 `no_proxy`，而 PowerShell 的 `$env:` 字典大小写不敏感，两者撞键。
+> 解法：① 直接在 PowerShell 原生窗口执行上面两条命令（最稳）；② 或在 Git Bash 里先 `unset NO_PROXY no_proxy` 再调用；③ 或改用 `python -m uvicorn ... > server.out.log 2> server.err.log &`（前台重定向，不起 PowerShell 子进程）。
+
 ### 2.4 密钥纪律（红线，执行方必须遵守）
 
 1. 密钥只存在 `.env.local`（已在 `.gitignore`），**不进 git、不进聊天记录、不写进文档、不打进日志**。
@@ -101,22 +104,24 @@ $p=(Get-NetTCPConnection -LocalPort 8600 -State Listen).OwningProcess; Stop-Proc
 
 ## 4. 代码地图（文件 → 行数 → 职责 → 关键点）
 
-### 4.1 后端 `app/`（共 19 个模块，约 2800 行）
+### 4.1 后端 `app/`（共 19 个模块，约 2900 行）
+
+> 行数按**非空行**统计（`Get-Content xxx | Measure-Object -Line`）；改代码后 ±10 行属正常浮动，别当口径差异。
 
 | 文件 | 行数 | 职责 | 关键点 |
 |---|---|---|---|
-| `main.py` | 417 | FastAPI 入口，33 个路由，demo 被测对象，并发闸门 `_RUN_SLOTS=BoundedSemaphore(2)` | 入参校验、`_SAFE_SEG` 防穿越、`StaticFiles(/static)`、`errors.install(app)` |
-| `browser_agent.py` | 560 | 浏览器代理：会话状态机、goal/record 双模式、SSE、导出、抓取、复跑 | 每会话一个 worker 线程（Playwright 同步 API 只能在本线程用）；预算三限；`HELPER` 是导出脚本模板 |
-| `api_runner.py` | 316 | 接口执行引擎：8 类断言、L1-L5 推断、`{{var}}`/`extract`、无依赖并发 4、有依赖串行 | `infer_level()` 决定断言层级；`run_suite()` 输出 `levels` 直方图与 `deep_cases` |
+| `main.py` | 427 | FastAPI 入口，33 个路由，demo 被测对象，并发闸门 `_RUN_SLOTS=BoundedSemaphore(2)` | 入参校验、`_SAFE_SEG` 防穿越、`StaticFiles(/static)`、`errors.install(app)` |
+| `browser_agent.py` | 571 | 浏览器代理：会话状态机、goal/record 双模式、SSE、导出、抓取、复跑 | 每会话一个 worker 线程（Playwright 同步 API 只能在本线程用）；预算三限；`HELPER` 是导出脚本模板 |
+| `api_runner.py` | 320 | 接口执行引擎：8 类断言、L1-L5 推断、`{{var}}`/`extract`、无依赖并发 4、有依赖串行 | `infer_level()` 决定断言层级；`run_suite()` 输出 `levels` 直方图与 `deep_cases` |
 | `llm.py` | 254 | 模型调用：分片并发、6 层 JSON 修复、退避重试 `min(2**(n+1),8)`、失败样本落盘 | 全部失败抛 `LLMError(kind="batch_failed")` |
 | `generator.py` | 152 | 用例生成编排：接口/界面两套 prompt 组装、风格注入、自检调用 | 注入 `meta.style_mix`，legacy 样本只做风格、不做可执行参考 |
 | `ui_runner.py` | 169 | 界面执行：`launch/_shot/_abs/_norm_text/run_case/run_suite`，一步失败尝试自愈 | 截图落 `data/shots/<run_id>/` |
 | `ui_resolver.py` | 120 | 元素定位三档：选择器 → 本地语义打分（label/placeholder/text）→ 模型裁决 | `snapshot()` 给每个元素打 `data-cp-id` |
 | `ui_agent.py` | 103 | 老的探索式 Agent（`/api/ui/agent` 还在，作为轻量入口保留） | 新功能请走 `browser_agent` |
-| `reports.py` | 173 | 单文件 HTML 报告（CSS 内联、截图 base64 内嵌、归因图例） | 文件名 `report-<时间戳>-<4位>.html` |
+| `reports.py` | 185 | 单文件 HTML 报告（CSS 内联、截图 base64 内嵌、归因图例） | 文件名 `report-<时间戳>-<4位>.html` |
 | `store.py` | 152 | SQLite 三表：`runs` / `feedback` / `cases`；风格画像、续写上下文 | `upsert_legacy_case` 幂等（先查再 upsert） |
-| `traffic.py` | 139 | HAR / 请求列表 → 用例；脱敏；L2/L3/L4/L5 断言生成 | 静态资源正则跳过；重复请求去重 |
-| `errors.py` | 77 | 统一错误信封 + 5 个 handler + `trace_id` | `_LLM_MAP` 把 `LLMError.kind` 映射成 code/status/人话/建议 |
+| `traffic.py` | 155 | HAR / 请求列表 → 用例；脱敏；L2/L3/L4/L5 断言生成 | 静态资源正则跳过；重复请求去重 |
+| `errors.py` | 88 | 统一错误信封 + 5 个 handler + `trace_id` | `_LLM_MAP` 把 `LLMError.kind` 映射成 code/status/人话/建议 |
 | `safety.py` | 57 | 代理安全边界纯函数：协议、域名、只读、验证码、路径 | 无副作用，方便单测 |
 | `vision.py` | 82 | 视觉能力探针 + 描述 + 给代理的上下文；无 key 时返回 DOM 降级 | `probe()` 用 1x1 PNG 试模型是否真能看图 |
 | `codegen.py` | 160 | 用例 → pytest / Playwright 脚本文本 | 导出用 |
@@ -401,7 +406,9 @@ $p=(Get-NetTCPConnection -LocalPort 8600 -State Listen).OwningProcess; Stop-Proc
 | `INTERNAL` | 500 | 未捕获异常 | 把 `trace_id` 给维护者，查 `server.err.log` |
 | `REGRESSION_BAD` | 500 | 回归记录文件损坏 | 重跑 `run_all.py` |
 
-`trace_id` 格式 `MMDDHH-6位随机`（如 `052553-966b2b`），与日志一一对应：在 `server.err.log` 里搜这个串即可定位整条请求。
+`trace_id` 格式 **`HHMMSS-6位随机`**（时分秒，如 `080006-fed116`；代码在 `errors.new_trace_id`，用 `time.strftime("%H%M%S")`），与日志一一对应：在 `server.err.log` 里搜这个串即可定位整条请求。
+
+> 另注：demo 端点用的是 `HTTPException`，会被映射成 `HTTP_<状态码>`（如 `HTTP_400`），人话在 `message` 里、建议在 `hint` 里（`errors._HTTP_HINT` 已按 400/401/403/404/409/422/429 补齐）。
 
 ---
 
@@ -472,6 +479,10 @@ $p=(Get-NetTCPConnection -LocalPort 8600 -State Listen).OwningProcess; Stop-Proc
 | 16 | 新增 `icons.js` 后页面报 `icon is not defined` | `main.py` 当时没挂 `StaticFiles`，`/static/*` 全 404 | 已修：`app.mount("/static", StaticFiles(...))`；新增静态文件后确认 `/static/xxx` 能 200 |
 | 17 | 预算输入框被挤成三行、字号怪 | 用了 `.row` 布局 + 写了不存在的变量名（`--bg-sub/--bg-card/--mono`） | 三格用 `grid-template-columns:repeat(3,1fr)`；出现"样式不生效"先用 `check_tokens.py` 查变量是否真的定义了 |
 | 18 | 断言表"通过"列文字竖排 | 列宽 36px 装不下"通过/失败" | 列宽 52px + `white-space:nowrap` |
+| 19 | `python scripts/run_all.py` / `tests/test_traffic.py` 无参跑报「连接失败」 | 5 个脚本的默认 base 还写着旧端口 **8601**（端口从 8610→8600 那次只改了全局，漏了脚本默认值）；`run_all --base` 一传就被掩盖，所以闸门一直是绿的 | 已统一成 8600（`run_all.py` 的 `--base` 默认也改）；**教训：闸门脚本的默认值要和文档对齐，否则只有"照文档手敲"的人会踩** |
+| 20 | 报告里看不到 L1-L5 | `reports.py` 只渲染断言类型/期望/实际，层级只在网页结果面板里 | 已修：断言表加「层级」列（`L1`-`L5` 徽标）+ 顶部「断言分层 L1×2 · L2×7 …」一行 |
+| 21 | 代理暂停十几秒后一恢复就 `budget_exceeded` | `over_budget()` 用 `time.time() - started_at`，把暂停时长也算进 `max_seconds` | 已修：`Session.elapsed()` 扣掉 `_paused_sec`，暂停不烧预算（实测暂停 9s，墙钟 24s / 内部计时 16s） |
+| 22 | 用不存在的 session_id 调 `/api/agent/pause|resume` 返回 500 | 这两个路由没走 `_sess()`，直接 `SESSIONS[sid]` → KeyError | 已修：统一走 `_sess()` → 404 `SESSION_NOT_FOUND`（与 stop/session 一致） |
 
 ---
 
@@ -536,6 +547,11 @@ $p=(Get-NetTCPConnection -LocalPort 8600 -State Listen).OwningProcess; Stop-Proc
 | 10 | `.github/workflows/regression.yml` 未验证过 | **未验证** | 没有 self-hosted runner 环境 | 先在本地 `act` 或用真 runner 跑一次再声称可用 |
 | 11 | 生成侧没强制模型写 `level` | **设计缺口** | 靠 `infer_level` 推断足够用 | 想提高 L5 占比就改 `prompts.py`，加"每条断言必须标 level 并说明业务含义" |
 | 12 | 界面用例的变量/登录态复用 | **短板** | 界面引擎目前每条用例独立开页 | 加 `storage_state` 复用：登录一次存 `state.json`，后续用例 `new_context(storage_state=...)` |
+| 13 | 5 个脚本默认端口残留 8601（无参跑必失败） | **已修（复检轮）** | 旧端口迁移只改全局没改脚本默认值，而闸门总是传 `--base` 所以一直绿 | 已统一 8600；以后改端口要 `grep 8601|8610` 全仓扫一遍 |
+| 14 | 报告不显示 L1-L5（与"报告能说清测到多深"的说法不符） | **已修（复检轮）** | `reports.py` 只渲染类型/期望/实际 | 已加「层级」列 + 顶部分层行；改报告模板后记得看 `badge b-lv` 数量 |
+| 15 | 代理暂停时长被算进时长预算 | **已修（复检轮）** | `over_budget` 用墙钟 | 已用 `elapsed()` 扣 `_paused_sec`；复测暂停 9s 不触发超限 |
+| 16 | 无效会话调 pause/resume 返回 500 | **已修（复检轮）** | 两个路由没走 `_sess()` | 已统一 404 `SESSION_NOT_FOUND` |
+| 17 | 矩阵外：`codegen.py` 生成的 pytest 用 `requests`，同样不吃 `trust_env=False` | **已知（低）** | 生成物跑在用户机器上，`requests` 遇 socks 代理只走代理不崩，与 httpx 的 ImportError 不同类 | 若要更稳：生成模板里加 `session.trust_env = False`，并在注释说明"测试内网时绕开系统代理" |
 
 ---
 
@@ -699,4 +715,5 @@ git -C "D:\code work\gitcode\casepilot" log --oneline -3
 **覆盖**：项目定位、代码地图（60+ 个源码文件、行数、职责）、33 条 API、20 个错误码、3 张表、12 项环境变量、12 条验证命令、5 条验收口径、18 个坑、12 项挂账、7 个下一步方向、指挥规范。
 
 **没覆盖（故意的）**：密钥值、用户的个人信息与求职细节、聊天过程中的争论与反复（结论已进文档）、v1 的完整代码细节（在 `legacy/v1/`，需要就看，不要维护）。
+
 
