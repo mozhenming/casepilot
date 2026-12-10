@@ -97,7 +97,7 @@ static/         index.html + tokens.css + app.css + icons.js（无构建、无�
 tests/          api_smoke / ui_smoke / test_safety / test_traffic / drive_agent / eval/*
 scripts/        run_all.py（回归）/ check_design.py（三件套）/ migrate_v1_history.py
 docs/           DESIGN.md（设计规范）/ 视觉样张库.html / 改造计划-完全体.md / 验收记录.md / 诊断与重构方案.md
-                能力边界.md（能测什么）/ 新手体验指南.md（10 分钟上手）/ 交接-给下游Agent.md / 测试报告-QA轮.md / 测试报告-复检轮.md
+                能力边界.md（能测什么）/ 新手体验指南.md（10 分钟上手）/ 交接-给下游Agent.md / 测试报告-QA轮.md / 复检轮-总结.md
 legacy/v1/      改造前的 v1 快照（仅留档，不参与运行）
 ```
 
@@ -139,10 +139,11 @@ legacy/v1/      改造前的 v1 快照（仅留档，不参与运行）
 | `docs/新手体验指南.md` | 零基础 10 分钟上手（启动 → 生成 → 执行 → 报告 → 代理 → 历史），含两轮盲测记录 |
 | `docs/交接-给下游Agent.md` | 整仓交接说明书：文件地图、33 条 API、错误码、坑清单、验收口径、下一步方向 |
 | `docs/测试报告-QA轮.md` | QA 轮：验收结论 + 全量测试 + 代码 review 两遍 + 新手文档 |
-| `docs/测试报告-复检轮.md` | 复检轮：独立复跑证据 + 反向审 + 文档对账结果 |
+| `docs/复检轮-总结.md` | 复检轮总结：一页结论 + 复跑/反向审/文档对账全部证据 + 改动清单 |
 | `docs/DESIGN.md` | 设计规范：变量、签名件参数、特效预算、Don'ts、偏差留痕 |
 | `docs/视觉样张库.html` | 15 张样张，可勾选导出回执 |
 | `docs/改造计划-完全体.md` | 这次改造的施工计划（含验收口径与红线） |
 | `docs/验收记录.md` | 逐项验收结果与证据 |
 | `docs/诊断与重构方案.md` | 起点诊断（25 条缺陷）与四条技术路线对比 |
+
 
