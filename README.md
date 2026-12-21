@@ -22,6 +22,9 @@
 | 安全边界 | 协议白名单、域名白名单、只读模式、验证码即停、预算三限、急停 | `app/safety.py` + `tests/test_safety.py` |
 | 回归自检 | 一条命令跑完六项检查并落机器可读记录 | `scripts/run_all.py` |
 | 金标评测 | 20 题数据集 × 三层（dataset/solver/scorer），基线落 `tests/eval/baseline.json` | `tests/eval/` |
+| 嵌入式协议：Modbus RTU 执行器 | 功能码 01/02/03/04/05/06/15/16；CRC16 校验；异常码识别；超时重试；原始 TX/RX hex 落盘；真实串口参数可配（pyserial），无硬件用虚拟串口回环 | `app/modbus_rtu.py`、`app/modbus_sim.py` |
+| 串口报文自动分析 | 日志 / hex / CSV / trace → 字段解析、CRC 校验、异常归类（SHORT_FRAME / BAD_CRC / EXCEPT_FRAME）、统计与 Markdown 报告 | `app/serial_analyzer.py` |
+| 协议异常用例生成 | 26 条异常帧用例（坏 CRC / 截断 / 非法功能码 / 越界 / 数量越界 / 写保护 / 超时），虚拟从站批量执行与判定 | `app/protocol_fuzz.py`、`scripts/modbus_rtu_demo.py` |
 
 ---
 
@@ -39,6 +42,18 @@ D:/code work/python/venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0
 - 浏览器优先用本机 Edge/Chrome（`CP_BROWSER_CHANNEL=msedge,chrome,`），没有才退 Chromium。
 - Chromium 内核缓存放哪由环境变量 `PLAYWRIGHT_BROWSERS_PATH` 决定（本机已指向 D 盘缓存），**代码里不写死绝对路径**。
 - 改后端要重启（没开 `--reload`）；端口占用用 `Get-NetTCPConnection -LocalPort 8600 -State Listen` 找 PID。
+
+### 嵌入式协议测试（Modbus RTU，无硬件可跑）
+
+```powershell
+python -m pytest tests/test_modbus_rtu.py tests/test_serial_analyzer.py tests/test_protocol_fuzz.py -q   # 40 条
+python scripts/modbus_rtu_demo.py                                                                        # 14 条功能/异常/超时用例 + 26 条异常帧
+python -m app.serial_analyzer runs/modbus_rtu/raw_trace.txt -o runs/modbus_rtu/串口报文分析报告.md
+```
+
+- 虚拟串口回环 + 虚拟从站，不接硬件也能跑；真实硬件把 transport 换成 `SerialTransport(port="COM3", baudrate=9600, ...)`。
+- 移植来源 / 许可证 / commit 见 `THIRD_PARTY_NOTICES.md`；详细说明与实测结果见 `docs/嵌入式协议测试-ModbusRTU与串口分析.md`。
+- 实测结果（2026-12-22，本机）：pytest 40 passed；demo 功能/边界/异常/超时 14/14、异常帧 26/26（从站收到 26 帧 / 异常应答 17 帧 / 丢坏 CRC 4 帧 / 截断 1 帧 / 非本从站 3 帧，异常帧后从站仍存活）；串口日志分析 79 帧（正常 54 / 错误 25，错误率 31.6%）。
 
 ### 自带可测对象（断网也能演示）
 
@@ -95,11 +110,14 @@ python tests/eval/run_eval.py --limit 5                   # 抽样跑，省额�
 
 ```
 app/            引擎与路由（main/llm/generator/api_runner/ui_runner/browser_agent/traffic/safety/vision/reports/store/errors）
+                + 嵌入式协议（modbus_rtu 执行器 / modbus_sim 虚拟从站 / serial_analyzer 报文分析 / protocol_fuzz 异常用例）
 static/         index.html + tokens.css + app.css + icons.js（无构建、无依赖）
-tests/          api_smoke / ui_smoke / test_safety / test_traffic / drive_agent / eval/*
-scripts/        run_all.py（回归）/ check_design.py（三件套）/ migrate_v1_history.py
+tests/          api_smoke / ui_smoke / test_safety / test_traffic / drive_agent / eval/* / test_modbus_rtu / test_serial_analyzer / test_protocol_fuzz
+scripts/        run_all.py（回归）/ check_design.py（三件套）/ migrate_v1_history.py / modbus_rtu_demo.py
 docs/           DESIGN.md（设计规范）/ 视觉样张库.html / 改造计划-完全体.md / 验收记录.md / 诊断与重构方案.md
                 能力边界.md（能测什么）/ 新手体验指南.md（10 分钟上手）/ 交接-给下游Agent.md / 测试报告-QA轮.md / 复检轮-总结.md
+                嵌入式协议测试-ModbusRTU与串口分析.md（执行器 + 报文分析 + 异常用例实测）
+third_party/    移植代码的许可证全文（licenses/）
 legacy/v1/      改造前的 v1 快照（仅留档，不参与运行）
 ```
 
@@ -123,7 +141,7 @@ legacy/v1/      改造前的 v1 快照（仅留档，不参与运行）
 
 ## 8. 能力边界（诚实版，完整版见 `docs/能力边界.md`）
 
-**能测什么**：HTTP/HTTPS 接口全能（**不管前端是 App、小程序还是网页，后端是 HTTP 就能测**）；Web 网页的界面测试与浏览器代理全能。**测不了**：App 原生界面（要接 Appium/Airtest）、原生桌面控件、小程序原生容器。工业协议（Modbus）挂账中。
+**能测什么**：HTTP/HTTPS 接口全能（**不管前端是 App、小程序还是网页，后端是 HTTP 就能测**）；Web 网页的界面测试与浏览器代理全能；**Modbus RTU 串口**（2026-12-22 起：执行器 + 报文分析 + 26 条异常用例，虚拟串口回环无硬件可跑；真硬件通过 `SerialTransport` 接入，尚未接实物实测）。**测不了 / 未做**：App 原生界面（要接 Appium/Airtest）、原生桌面控件、小程序原生容器；Modbus TCP / CAN / EtherCAT 未做。
 
 **跟 AI agent 测试的区别**：别人是「让 AI 替你点」，这里是「让 AI 替你想，脚本替你跑，金标替你把关」——AI 只管设计（生成用例+写思路），执行是确定性脚本（回归可重复），生成质量由金标 20 题评测把关，产物是可复用的测试资产（用例库/脚本/报告）而不是一次性探索记录。
 
@@ -138,6 +156,8 @@ legacy/v1/      改造前的 v1 快照（仅留档，不参与运行）
 | 文档 | 用途 |
 |---|---|
 | `docs/能力边界.md` | 能测什么（网页/App/接口矩阵）、跟 agent 测试/真人/抓包的区别、能代替什么不能代替什么 |
+| `docs/嵌入式协议测试-ModbusRTU与串口分析.md` | Modbus RTU 执行器 / 串口报文分析 / 26 条异常用例：来源许可证、跑法、实测结果与对外口径边界 |
+| `THIRD_PARTY_NOTICES.md` | 从 GitHub 移植的 3 个开源小功能的仓库、许可证、commit 与改动说明 |
 | `docs/新手体验指南.md` | 零基础 10 分钟上手（启动 → 生成 → 执行 → 报告 → 代理 → 历史），含两轮盲测记录 |
 | `docs/交接-给下游Agent.md` | 整仓交接说明书：文件地图、33 条 API、错误码、坑清单、验收口径、下一步方向 |
 | `docs/测试报告-QA轮.md` | QA 轮：验收结论 + 全量测试 + 代码 review 两遍 + 新手文档 |
@@ -147,5 +167,6 @@ legacy/v1/      改造前的 v1 快照（仅留档，不参与运行）
 | `docs/改造计划-完全体.md` | 这次改造的施工计划（含验收口径与红线） |
 | `docs/验收记录.md` | 逐项验收结果与证据 |
 | `docs/诊断与重构方案.md` | 起点诊断（25 条缺陷）与四条技术路线对比 |
+
 
 
